@@ -128,7 +128,7 @@ impl State {
         for i in (dest.0 - 1)..=(dest.0 + 1) {
             for j in (dest.1 - 1)..=(dest.1 + 1) {
                 if i < 0 || j < 0 || i >= BOARD_SIZE as i32 || j >= BOARD_SIZE as i32 ||
-                    self.get_square((i, j)) != Square::None {
+                    self.get_square((i, j)) == Square::None {
 
                     continue;
                 }
