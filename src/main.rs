@@ -58,7 +58,7 @@ impl Display for Move {
 
 const BOARD_SIZE: usize = 7;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 struct State {
     turn: Turn,
     board: [Square; BOARD_SIZE * BOARD_SIZE],
@@ -127,9 +127,13 @@ impl State {
 
         for i in (dest.0 - 1)..=(dest.0 + 1) {
             for j in (dest.1 - 1)..=(dest.1 + 1) {
-                if self.get_square((i, j)) != Square::None {
-                    self.set_square((i, j), new_square);
+                if i < 0 || j < 0 || i >= BOARD_SIZE as i32 || j >= BOARD_SIZE as i32 ||
+                    self.get_square((i, j)) != Square::None {
+
+                    continue;
                 }
+
+                self.set_square((i, j), new_square);
             }
         }
 
@@ -189,13 +193,52 @@ impl State {
 
         moves
     }
+
+    fn minimax(&self, depth: i32) -> i32 {
+        if depth == 0 {
+            return self.get_score();
+        }
+
+        let mut score = if self.turn == Turn::Red { -100 } else { 100 };
+
+        for mov in self.get_moves() {
+            let mut state = self.clone();
+            state.make_move(mov);
+
+            if self.turn == Turn::Red {
+                score = score.max(state.minimax(depth - 1));
+            } else {
+                score = score.min(state.minimax(depth - 1));
+            }
+        }
+
+        score
+    }
+
+    fn get_best_move(&self) -> Move {
+        let minimax = |mov| {
+            let mut state = self.clone();
+            state.make_move(mov);
+            state.minimax(2)
+        };
+
+        let comp = |a: &Move, b: &Move| minimax(*a).cmp(&minimax(*b));
+
+        if self.turn == Turn::Red {
+            self.get_moves().into_iter().max_by(comp).unwrap()
+        } else {
+            self.get_moves().into_iter().min_by(comp).unwrap()
+        }
+    }
 }
 
 fn main() {
     eprintln!("hello from lorenzo");
     
     let state = State::read();
-    let moves = state.get_moves();
-    let random = moves.choose(&mut rand::rng()).unwrap();
-    println!("{}", random);
+    // eprintln!("minimax score: {}", state.minimax(4));
+
+    // let moves = state.get_moves();
+    // let random = moves.choose(&mut rand::rng()).unwrap();
+    println!("{}", state.get_best_move());
 }
