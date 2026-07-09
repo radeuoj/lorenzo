@@ -1,4 +1,5 @@
 pub mod minimax;
+pub mod random;
 
 use std::{fmt::Display, io::BufRead};
 
@@ -23,6 +24,15 @@ impl From<i32> for Turn {
             0 => Self::Red,
             1 => Self::Blue,
             _ => panic!("turn can only be 0 or 1"),
+        }
+    }
+}
+
+impl Into<i32> for Turn {
+    fn into(self) -> i32 {
+        match self {
+            Self::Red => 0,
+            Self::Blue => 1,
         }
     }
 }
@@ -62,20 +72,37 @@ pub const BOARD_SIZE: usize = 7;
 pub struct State {
     turn: Turn,
     board: [Square; BOARD_SIZE * BOARD_SIZE],
+    red: usize,
+    blue: usize,
+}
+
+impl Default for State {
+    fn default() -> Self {
+        let mut state = Self { 
+            turn: Turn::Red, 
+            board: [Square::None; _],
+            red: 2,
+            blue: 2,
+        };
+
+        state.set_square((0, 0), Square::Red);
+        state.set_square((6, 6), Square::Red);
+        state.set_square((0, 6), Square::Blue);
+        state.set_square((6, 0), Square::Blue);
+
+        state
+    }
 }
 
 impl State {
-    pub fn read() -> State {
+    pub fn read() -> Self {
         let mut stdin = std::io::stdin().lock();
 
         let mut turn = String::new();
         stdin.read_line(&mut turn).unwrap();
-        let turn: Turn = turn.trim().parse::<i32>().unwrap().into();
-
-        let mut state = State {
-            turn: turn,
-            board: [Square::None; BOARD_SIZE * BOARD_SIZE],
-        };
+        
+        let mut state = Self::default();
+        state.turn = turn.trim().parse::<i32>().unwrap().into();
 
         for j in 0..BOARD_SIZE {
             let mut line = String::new();
@@ -95,6 +122,8 @@ impl State {
             }
         }
 
+        state.recount_squares();
+
         state
     }
 
@@ -103,7 +132,19 @@ impl State {
     }
 
     pub fn set_square(&mut self, pos: (i32, i32), square: Square) {
+        match self.get_square(pos) {
+            Square::Red => self.red -= 1,
+            Square::Blue => self.blue -= 1,
+            _ => (),
+        }
+
         self.board[pos.1 as usize * BOARD_SIZE + pos.0 as usize] = square;
+
+        match square {
+            Square::Red => self.red += 1,
+            Square::Blue => self.blue += 1,
+            _ => (),
+        }
     }
 
     /**
@@ -140,10 +181,49 @@ impl State {
         self.turn = match self.turn {
             Turn::Red => Turn::Blue,
             Turn::Blue => Turn::Red,
-        }
+        };
     }
 
-    fn get_moves_from(&self, pos: (i32, i32)) -> Vec<Move> {
+    pub fn skip(&mut self) {
+        self.turn = match self.turn {
+            Turn::Red => Turn::Blue,
+            Turn::Blue => Turn::Red,
+        };
+    }
+
+    fn get_clones(&self) -> Vec<Move> {
+        let mut moves = vec![];
+
+        for i in 0..BOARD_SIZE as i32 {
+            for j in 0..BOARD_SIZE as i32 {
+                if self.get_square((i, j)) != Square::None {
+                    continue;
+                }
+
+                let mut is_ok = false;
+
+                for ii in (i - 1)..=(i + 1) {
+                    for jj in (j - 1)..=(j + 1) {
+                        if ii < 0 || jj < 0 || ii >= BOARD_SIZE as i32 || jj >= BOARD_SIZE as i32 {
+                            continue;
+                        }
+
+                        if self.get_square((ii, jj)) == self.turn.get_square() {
+                            is_ok = true;
+                        }
+                    }
+                }
+
+                if is_ok {
+                    moves.push(Move::Clone((i, j)));
+                }
+            }
+        }
+
+        moves
+    }
+
+    fn get_jumps_from(&self, pos: (i32, i32)) -> Vec<Move> {
         let mut moves = vec![];
 
         for i in (pos.0 - 2)..=(pos.0 + 2) {
@@ -154,9 +234,7 @@ impl State {
                     continue;
                 }
 
-                if (i - pos.0).abs() <= 1 && (j - pos.1).abs() <= 1 { // clones
-                    moves.push(Move::Clone((i, j)));
-                } else { // jumps
+                if (i - pos.0).abs() == 2 || (j - pos.1).abs() == 2 {
                     moves.push(Move::Jump { from: pos, to: (i, j) });
                 }
             }
@@ -166,16 +244,62 @@ impl State {
     }
 
     pub fn get_moves(&self) -> Vec<Move> {
-        let mut moves = vec![];
+        let mut moves = self.get_clones();
 
         for i in 0..BOARD_SIZE as i32 {
             for j in 0..BOARD_SIZE as i32 {
                 if self.get_square((i, j)) == self.turn.get_square() {
-                    moves.append(&mut self.get_moves_from((i, j)));
+                    moves.append(&mut self.get_jumps_from((i, j)));
                 }
             }
         }
 
         moves
+    }
+
+    pub fn get_winner(&self) -> Option<Turn> {
+        if self.red + self.blue != BOARD_SIZE * BOARD_SIZE {
+            return None;
+        }
+
+        if self.red > self.blue {
+            Some(Turn::Red)
+        } else {
+            Some(Turn::Blue)
+        }
+    }
+
+    pub fn turn(&self) -> Turn {
+        self.turn
+    }
+
+    fn recount_squares(&mut self) {
+        self.red = self.board.iter()
+            .filter(|square| **square == Square::Red)
+            .count();
+
+        self.blue = self.board.iter()
+            .filter(|square| **square == Square::Blue)
+            .count();
+    }
+}
+
+impl Display for State {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        writeln!(f, "{}", Into::<i32>::into(self.turn))?;
+
+        for j in 0..BOARD_SIZE as i32 {
+            for i in 0..BOARD_SIZE as i32 {
+                write!(f, "{}", match self.get_square((i, j)) {
+                    Square::None => '.',
+                    Square::Red => 'x',
+                    Square::Blue => 'o',
+                })?;
+            }
+
+            write!(f, "\n")?;
+        }
+
+        Ok(())
     }
 }
