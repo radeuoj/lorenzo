@@ -81,8 +81,8 @@ impl Default for State {
         let mut state = Self { 
             turn: Turn::Red, 
             board: [Square::None; _],
-            red: 2,
-            blue: 2,
+            red: 0,
+            blue: 0,
         };
 
         state.set_square((0, 0), Square::Red);
@@ -191,74 +191,30 @@ impl State {
         };
     }
 
-    fn get_clones(&self) -> Vec<Move> {
-        let mut moves = vec![];
-
-        for i in 0..BOARD_SIZE as i32 {
-            for j in 0..BOARD_SIZE as i32 {
-                if self.get_square((i, j)) != Square::None {
-                    continue;
-                }
-
-                let mut is_ok = false;
-
-                for ii in (i - 1)..=(i + 1) {
-                    for jj in (j - 1)..=(j + 1) {
-                        if ii < 0 || jj < 0 || ii >= BOARD_SIZE as i32 || jj >= BOARD_SIZE as i32 {
-                            continue;
-                        }
-
-                        if self.get_square((ii, jj)) == self.turn.get_square() {
-                            is_ok = true;
-                        }
-                    }
-                }
-
-                if is_ok {
-                    moves.push(Move::Clone((i, j)));
-                }
-            }
-        }
-
-        moves
+    fn get_clones(&self) -> CloneMoveIter<'_> {
+        CloneMoveIter { state: self, i: 0, j: 0 }
     }
 
-    fn get_jumps_from(&self, pos: (i32, i32)) -> Vec<Move> {
-        let mut moves = vec![];
-
-        for i in (pos.0 - 2)..=(pos.0 + 2) {
-            for j in (pos.1 - 2)..=(pos.1 + 2) {
-                if i < 0 || j < 0 || i >= BOARD_SIZE as i32 || j >= BOARD_SIZE as i32 ||
-                    self.get_square((i, j)) != Square::None {
-
-                    continue;
-                }
-
-                if (i - pos.0).abs() == 2 || (j - pos.1).abs() == 2 {
-                    moves.push(Move::Jump { from: pos, to: (i, j) });
-                }
-            }
+    fn get_jumps(&self) -> AllJumpMoveIter<'_> {
+        AllJumpMoveIter { 
+            state: self, 
+            i: 0, 
+            j: 0, 
+            current: JumpMoveIter { 
+                state: self, 
+                pos: (0, 0), 
+                i: -2, 
+                j: -2 
+            } 
         }
-
-        moves
     }
 
-    pub fn get_moves(&self) -> Vec<Move> {
-        let mut moves = self.get_clones();
-
-        for i in 0..BOARD_SIZE as i32 {
-            for j in 0..BOARD_SIZE as i32 {
-                if self.get_square((i, j)) == self.turn.get_square() {
-                    moves.append(&mut self.get_jumps_from((i, j)));
-                }
-            }
-        }
-
-        moves
+    pub fn get_moves(&self) -> MoveIter<'_> {
+        self.get_clones().chain(self.get_jumps())
     }
 
     pub fn get_winner(&self) -> Option<Turn> {
-        if self.red + self.blue != BOARD_SIZE * BOARD_SIZE {
+        if self.red + self.blue != BOARD_SIZE * BOARD_SIZE && self.red > 0 && self.blue > 0 {
             return None;
         }
 
@@ -303,3 +259,142 @@ impl Display for State {
         Ok(())
     }
 }
+
+pub struct CloneMoveIter<'a> {
+    state: &'a State,
+    i: i32,
+    j: i32,
+}
+
+impl<'a> CloneMoveIter<'a> {
+    fn advance(&mut self) {
+        self.i += 1;
+        if self.i >= BOARD_SIZE as i32 {
+            self.j += 1;
+            self.i = 0;
+        }
+    }
+}
+
+impl<'a> Iterator for CloneMoveIter<'a> {
+    type Item = Move;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.j >= BOARD_SIZE as i32 { return None }
+
+        if self.state.get_square((self.i, self.j)) != Square::None {
+            self.advance();
+            return self.next();
+        }
+
+        let mut is_ok = false;
+
+        for ii in (self.i - 1)..=(self.i + 1) {
+            for jj in (self.j - 1)..=(self.j + 1) {
+                if ii < 0 || jj < 0 || ii >= BOARD_SIZE as i32 || jj >= BOARD_SIZE as i32 {
+                    continue;
+                }
+
+                if self.state.get_square((ii, jj)) == self.state.turn.get_square() {
+                    is_ok = true;
+                }
+            }
+        }
+
+        if is_ok {
+            let res = Move::Clone((self.i, self.j));
+
+            self.advance();
+            Some(res)
+        } else {
+            self.advance();
+            self.next()
+        }
+    }
+}
+
+pub struct JumpMoveIter<'a> {
+    state: &'a State,
+    pos: (i32, i32),
+    i: i32,
+    j: i32,
+}
+
+impl<'a> JumpMoveIter<'a> {
+    fn advance(&mut self) {
+        self.i += 1;
+        if self.i > self.pos.0 + 2 {
+            self.j += 1;
+            self.i = self.pos.0 - 2;
+        }
+    }
+}
+
+impl<'a> Iterator for JumpMoveIter<'a> {
+    type Item = Move;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.state.get_square(self.pos) != self.state.turn.get_square() ||
+            self.j > self.pos.1 + 2 { return None }
+
+        if self.i < 0 || self.j < 0 || self.i >= BOARD_SIZE as i32 || self.j >= BOARD_SIZE as i32 ||
+            self.state.get_square((self.i, self.j)) != Square::None {
+
+            self.advance();
+            return self.next();
+        }
+
+        if (self.i - self.pos.0).abs() == 2 || (self.j - self.pos.1).abs() == 2 {
+            let mov = Move::Jump { from: self.pos, to: (self.i, self.j) };
+
+            self.advance();
+            Some(mov)
+        } else {
+            self.advance();
+            self.next()
+        }
+    }
+}
+
+pub struct AllJumpMoveIter<'a> {
+    state: &'a State,
+    i: i32,
+    j: i32,
+    current: JumpMoveIter<'a>,
+}
+
+impl<'a> AllJumpMoveIter<'a> {
+    fn advance(&mut self) {
+        self.i += 1;
+        if self.i >= BOARD_SIZE as i32 {
+            self.j += 1;
+            self.i = 0;
+        }
+    }
+}
+
+impl<'a> Iterator for AllJumpMoveIter<'a> {
+    type Item = Move;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.j >= BOARD_SIZE as i32 { return None }
+
+        match self.current.next() {
+            None => {
+                self.advance();
+
+                self.current = JumpMoveIter { 
+                    state: self.state, 
+                    pos: (self.i, self.j), 
+                    i: self.i - 2, 
+                    j: self.j - 2 
+                };
+
+                self.next()
+            },
+            mov => mov,
+        }
+    }
+}
+
+pub type MoveIter<'a> = std::iter::Chain<CloneMoveIter<'a>, AllJumpMoveIter<'a>>;

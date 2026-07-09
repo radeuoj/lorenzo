@@ -6,7 +6,7 @@ fn main() {
     let mut state = State::default();
 
     while state.get_winner().is_none() {
-        if state.get_moves().is_empty() {
+        if state.get_moves().next().is_none() {
             state.skip();
             continue;
         }
