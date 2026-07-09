@@ -1,8 +1,8 @@
-use lorenzo::{State, minimax};
+use lorenzo::{State, larpenzo, minimax};
 
 fn main() {
     eprintln!("hello from lorenzo");
     
     let state = State::read();
-    println!("{}", minimax::get_best_move(&state));
+    println!("{}", larpenzo::get_best_move(&state));
 }

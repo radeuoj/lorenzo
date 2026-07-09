@@ -1,5 +1,6 @@
 pub mod minimax;
 pub mod random;
+pub mod larpenzo;
 
 use std::{fmt::Display, io::BufRead};
 
@@ -123,6 +124,17 @@ impl State {
         }
 
         state.recount_squares();
+
+        state
+    }
+
+    pub fn random() -> State {
+        let mut state = State::default();
+
+        for _ in 0..rand::random_range(0..100) {
+            if state.get_moves().next().is_none() { state.skip() }
+            else { state.make_move(random::get_best_move(&state)) }
+        }
 
         state
     }

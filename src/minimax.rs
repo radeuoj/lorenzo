@@ -7,7 +7,7 @@ pub fn eval(state: &State) -> i32 {
     (state.red - state.blue) as i32
 }
 
-fn minimax(state: &State, depth: i32, mut alpha: i32, mut beta: i32) -> i32 {
+pub fn minimax(state: &State, depth: i32, mut alpha: i32, mut beta: i32) -> i32 {
     if state.get_moves().next().is_none() { // no moves
         return if state.turn == Turn::Red { i32::MIN } else { i32::MAX };
     }
@@ -40,7 +40,7 @@ pub fn get_best_move(state: &State) -> Move {
     let minimax = |mov: &Move| {
         let mut state = state.clone();
         state.make_move(*mov);
-        minimax(&state, 4, i32::MIN, i32::MAX)
+        minimax(&state, 0, i32::MIN, i32::MAX)
     };
 
     if state.turn == Turn::Red {

@@ -1,8 +1,8 @@
 use lorenzo::{State, Turn};
 
 fn main() {
-    let agent1 = lorenzo::minimax::get_best_move;
-    let agent2 = lorenzo::minimax::get_best_move;
+    let agent1 = lorenzo::random::get_best_move;
+    let agent2 = lorenzo::larpenzo::get_best_move;
     let mut state = State::default();
 
     while state.get_winner().is_none() {
