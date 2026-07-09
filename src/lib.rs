@@ -250,6 +250,16 @@ impl State {
             .filter(|square| **square == Square::Blue)
             .count();
     }
+
+    pub fn board_f32_arr(&self) -> [f32; BOARD_SIZE * BOARD_SIZE] {
+        let red = if self.turn == Turn::Red { 1.0f32 } else { -1.0f32 };
+
+        self.board.map(|square| match square {
+            Square::None => 0f32,
+            Square::Red => red,
+            Square::Blue => -red,
+        })
+    }
 }
 
 impl Display for State {
