@@ -8,12 +8,17 @@ pub fn eval(state: &State) -> i32 {
 }
 
 pub fn minimax(state: &State, depth: i32, mut alpha: i32, mut beta: i32) -> i32 {
-    if state.get_moves().next().is_none() { // no moves
-        return if state.turn == Turn::Red { i32::MIN } else { i32::MAX };
+    if depth <= 0 {
+        return eval(state);
     }
 
-    if depth == 0 {
-        return eval(state);
+    // No legal moves means a pass in Ataxx (not a loss): skip turn and let
+    // the opponent move. Recurse one ply shallower so the search still
+    // terminates if both sides are stuck.
+    if state.get_moves().next().is_none() {
+        let mut next = state.clone();
+        next.skip();
+        return minimax(&next, depth - 1, alpha, beta);
     }
 
     let mut score = if state.turn == Turn::Red { i32::MIN } else { i32::MAX };

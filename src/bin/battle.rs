@@ -8,6 +8,10 @@ fn main() {
     while state.get_winner().is_none() {
         if state.get_moves().next().is_none() {
             state.skip();
+
+            if state.get_moves().next().is_none() {
+                break;
+            }
             continue;
         }
 
