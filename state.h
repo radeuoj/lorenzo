@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <vector>
+#include <iostream>
 
 const int BOARD_SIZE = 7;
 const int RED = 0;
@@ -22,7 +23,11 @@ struct State {
     uint64_t empty = 0;
 
     void read();
+    void print(std::ostream& out);
     void get_clones(std::vector<Move>& moves);
     void get_jumps(std::vector<Move>& moves);
     std::vector<Move> get_moves();
+
+    void colonize_zone(int pos);
+    void make_move(Move move);
 };

@@ -28,12 +28,21 @@ void State::read() {
     for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         char c;
         std::cin >> c;
-        // std::cerr << c;
 
         if (c == '.') empty |= (1ll << i);
         else if (c == 'x') board[0] |= (1ll << i);
         else if (c == 'o') board[1] |= (1ll << i);
         else std::cerr << "KYS!\n";
+    }
+}
+
+void State::print(std::ostream& out) {
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        if (board[0] & (1ll << i)) out << 'x';
+        else if (board[1] & (1ll << i)) out << 'o';
+        else out << '.';
+
+        if (i % 7 == 6) out << '\n';
     }
 }
 
@@ -130,4 +139,29 @@ std::vector<Move> State::get_moves() {
     get_clones(moves);
     get_jumps(moves);
     return moves;
+}
+
+void State::colonize_zone(int pos) {
+    uint64_t m = (1ll << pos);
+    m |= (m & ~LEFT_COL) >> 1;
+    m |= (m & ~RIGHT_COL) << 1;
+    m |= (m & ~TOP_ROW) >> BOARD_SIZE;
+    m |= (m & ~BOTTOM_ROW) << BOARD_SIZE;
+    m &= board[!turn];
+
+    board[0] ^= m;
+    board[1] ^= m;
+}
+
+void State::make_move(Move move) {
+    board[turn] ^= (1ll << move.to);
+    empty ^= (1ll << move.to);
+
+    if (!move.is_clone()) {
+        board[turn] ^= (1ll << move.from);
+        empty ^= (1ll << move.from);
+    }
+
+    colonize_zone(move.to);
+    turn = !turn;
 }

@@ -4,5 +4,7 @@
 int main() {
     State state;
     state.read();
-    state.get_moves()[0].print();
+    
+    Move move = state.get_moves()[0];
+    move.print();
 }
