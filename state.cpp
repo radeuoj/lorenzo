@@ -47,6 +47,8 @@ void State::print(std::ostream& out) {
     }
 }
 
+std::vector<Move> MOVES_BUF;
+
 const uint64_t LEFT_COL =   0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll;
 const uint64_t RIGHT_COL =  0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
 const uint64_t TOP_ROW =    0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll;
@@ -104,7 +106,7 @@ const uint64_t JUMPS[BOARD_SIZE * BOARD_SIZE] = {
     0b0010000001000011100000000000000000000000000000000,
 };
 
-void State::get_clones(std::vector<Move>& moves) {
+void State::get_clones() {
     uint64_t m = board[turn];
     m |= (m & ~LEFT_COL) >> 1;
     m |= (m & ~RIGHT_COL) << 1;
@@ -116,11 +118,11 @@ void State::get_clones(std::vector<Move>& moves) {
         int bit = __builtin_ctzll(m);
         m ^= 1ll << bit;
 
-        moves.push_back({ -1, bit });
+        MOVES_BUF.push_back({ -1, bit });
     }
 }
 
-void State::get_jumps(std::vector<Move>& moves) {
+void State::get_jumps() {
     for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         if (board[turn] & (1ll << i)) {
             uint64_t m = JUMPS[i] & empty;
@@ -129,28 +131,27 @@ void State::get_jumps(std::vector<Move>& moves) {
                 int bit = __builtin_ctzll(m);
                 m ^= 1ll << bit;
 
-                moves.push_back({ i, bit });
+                MOVES_BUF.push_back({ i, bit });
             }
         }
     }
 }
 
-void State::sort_moves(std::vector<Move>& moves) {
-    std::sort(moves.begin(), moves.end(), [this](Move a, Move b) {
+void State::sort_moves(int start, int end) {
+    std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [this](Move a, Move b) {
         if (a.is_clone() && !b.is_clone()) return true;
         if (!a.is_clone() && b.is_clone()) return false;
         return get_colonization_zone(a.to) > get_colonization_zone(b.to);
     });
 }
 
-std::vector<Move> State::get_moves() {
-    std::vector<Move> moves;
+int State::get_moves() {
+    int start = MOVES_BUF.size();
+    get_clones();
+    get_jumps();
+    sort_moves(start, MOVES_BUF.size());
 
-    get_clones(moves);
-    get_jumps(moves);
-    sort_moves(moves);
-
-    return moves;
+    return MOVES_BUF.size();
 }
 
 uint64_t State::get_colonization_zone(int pos) {

@@ -24,12 +24,14 @@ struct State {
 
     void read();
     void print(std::ostream& out);
-    void get_clones(std::vector<Move>& moves);
-    void get_jumps(std::vector<Move>& moves);
-    void sort_moves(std::vector<Move>& moves);
-    std::vector<Move> get_moves();
+    void get_clones();
+    void get_jumps();
+    void sort_moves(int start, int end);
+    int get_moves();
 
     uint64_t get_colonization_zone(int pos);
     void colonize_zone(int pos);
     void make_move(Move move);
 };
+
+extern std::vector<Move> MOVES_BUF;
