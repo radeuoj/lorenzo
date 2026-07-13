@@ -1,16 +1,21 @@
 #include <iostream>
 #include "state.h"
+#include "minimax.h"
+
+#define ss second
+
+const int DEPTH=3;
 
 int main() {
     State state;
     state.read();
     
-    auto moves = state.get_moves();
-    moves[0].print(std::cout);
+    std::pair<int,Move> best=start_minimax(state,DEPTH);
+    best.ss.print(std::cout);
 
-    for (Move m : moves) {
-        int colo = __builtin_popcountll(state.get_colonization_zone(m.to));
-        m.print(std::cerr);
-        std::cerr << '\t' << colo << '\n';
-    }
+    // for (Move m : moves) {
+    //     int colo = __builtin_popcountll(state.get_colonization_zone(m.to));
+    //     m.print(std::cerr);
+    //     std::cerr << '\t' << colo << '\n';
+    // }
 }
