@@ -1,24 +1,25 @@
 #include "state.h"
 
 #include <iostream>
+#include <algorithm>
 
-void print_square(int pos) {
+void print_square(int pos, std::ostream& out) {
     char col = pos % BOARD_SIZE + 'a';
     int line = pos / BOARD_SIZE + 1;
-    std::cout << col << line;
+    out << col << line;
 }
 
 bool Move::is_clone() {
     return from == -1;
 }
 
-void Move::print() {
+void Move::print(std::ostream& out) {
     if (is_clone()) {
-        print_square(to);
+        print_square(to, out);
     } else {
-        print_square(from);
-        std::cout << '-';
-        print_square(to);
+        print_square(from, out);
+        out << '-';
+        print_square(to, out);
     }
 }
 
@@ -134,20 +135,37 @@ void State::get_jumps(std::vector<Move>& moves) {
     }
 }
 
+void State::sort_moves(std::vector<Move>& moves) {
+    std::sort(moves.begin(), moves.end(), [this](Move a, Move b) {
+        if (a.is_clone() && !b.is_clone()) return true;
+        if (!a.is_clone() && b.is_clone()) return false;
+        return get_colonization_zone(a.to) > get_colonization_zone(b.to);
+    });
+}
+
 std::vector<Move> State::get_moves() {
     std::vector<Move> moves;
+
     get_clones(moves);
     get_jumps(moves);
+    sort_moves(moves);
+
     return moves;
 }
 
-void State::colonize_zone(int pos) {
+uint64_t State::get_colonization_zone(int pos) {
     uint64_t m = (1ll << pos);
     m |= (m & ~LEFT_COL) >> 1;
     m |= (m & ~RIGHT_COL) << 1;
     m |= (m & ~TOP_ROW) >> BOARD_SIZE;
     m |= (m & ~BOTTOM_ROW) << BOARD_SIZE;
     m &= board[!turn];
+
+    return m;
+}
+
+void State::colonize_zone(int pos) {
+    uint64_t m = get_colonization_zone(pos);
 
     board[0] ^= m;
     board[1] ^= m;
