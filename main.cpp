@@ -4,7 +4,7 @@
 
 #define ss second
 
-const int DEPTH=3;
+const int DEPTH=5;
 
 int main() {
     State state;

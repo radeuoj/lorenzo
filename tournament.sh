@@ -9,7 +9,7 @@ rm -rf $SAVE_DIR
 mkdir $SAVE_DIR
 
 php ../ataxx-tools/arbiter/tournament.php \
-    --binary ../ataxx-tools/agent/greedy/greedy --name greedy \
+    --binary ../andromeda/build/andromeda --name andromeda \
     --binary lorenzo --name lorenzo \
     --rounds 10 \
     --time 60
