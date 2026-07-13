@@ -1,6 +1,7 @@
 #include <iostream>
 #include "state.h"
 #include "minimax.h"
+#include <climits>
 
 #define ss second
 
@@ -10,7 +11,7 @@ int main() {
     State state;
     state.read();
 
-    std::pair<int,Move> best=start_minimax(state,DEPTH);
+    std::pair<int,Move> best=start_minimax(state,DEPTH, INT_MIN, INT_MAX);
     best.ss.print(std::cout);
 
     // for (Move m : state.get_moves()) {
