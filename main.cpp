@@ -13,7 +13,7 @@ int main() {
     State state;
     state.read();
 
-    int empty_squares = __builtin_popcount(state.empty);
+    int empty_squares = __builtin_popcountll(state.empty);
     if (10 <= empty_squares && empty_squares <= 30) {
         set_time_limit(1000);
     } else {
