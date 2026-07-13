@@ -9,7 +9,7 @@ rm -rf $SAVE_DIR
 mkdir $SAVE_DIR
 
 php ../ataxx-tools/arbiter/tournament.php \
-    --binary ../andromeda/build/andromeda --name andromeda \
+    --binary ../fluxx --name fluxx \
     --binary lorenzo --name lorenzo \
     --rounds 1 \
     --time 60

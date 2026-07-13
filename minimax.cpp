@@ -4,14 +4,19 @@
 #include <iostream>
 #include <climits>
 #include <chrono>
-#include <queue>
+#include <stack>
+#include <cmath>
 #define ff first
 #define MP std::make_pair
 #define uint8_t int
 
 int time_limit_ms = 500;
-
 std::chrono::high_resolution_clock::time_point start;
+bool time_out = false;
+
+void set_start_time() {
+    start = std::chrono::high_resolution_clock::now();
+}
 
 void set_time_limit(int ms) {
     time_limit_ms = ms;
@@ -20,45 +25,51 @@ void set_time_limit(int ms) {
 float BONUS=0.5;
 float BONUS_CORNER=0.67;
 
-int dx[]={0,1,0,-1};
-int dy[]={1,0,-1,0};
+int dx[]= { 0,1,0,-1 };
+int dy[]= { 1,0,-1,0 };
+
+bool is_time_out() {
+    return time_out;
+}
+
 int evalm(uint64_t m)
 {
-    /*float score=__builtin_popcountll(m);
-    uint64_t all=LEFT_COL|RIGHT_COL|TOP_ROW|BOTTOM_ROW;
-    score+=__builtin_popcountll(all&m)*BONUS;
-    uint64_t all2=LEFT_COL^RIGHT_COL^TOP_ROW^BOTTOM_ROW;
-    all2=~all2;
-    all2 &= all;
-    score+=__builtin_popcountll(all2&m)*BONUS_CORNER;
-    return score;*/
-    uint64_t vis=0;
-    std::queue<uint8_t> q;
-    int score=0;
-    for(uint8_t i=0;i<BOARD_SIZE*BOARD_SIZE;++i)
-    {
-        if(vis>>i&1) continue;
-        int cnt=0;
-        vis|=1ll<<i;
-        q.push(i);
-        while(!q.empty())
-        {
-            ++cnt;
-            uint8_t u=q.front();
-            q.pop();
-            for(uint8_t d=0;d<4;++d)
-            {
-                if(d==0&&u%BOARD_SIZE==BOARD_SIZE-1) continue;
-                if(d==1&&u/BOARD_SIZE==BOARD_SIZE-1) continue;
-                if(d==2&&u%BOARD_SIZE==0) continue;
-                if(d==3&&u/BOARD_SIZE==0) continue;
-                uint8_t v=u+dx[d]*BOARD_SIZE+dy[d];
-                if(vis>>v&1) continue;
-                q.push(v);
+    int score = 0;
+
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        if (!(m & (1ll << i))) continue;
+
+        int count = 0;
+        std::stack<int> s;
+        s.push(i);
+        m ^= (1ll << i);
+
+        while (!s.empty()) {
+            int pos = s.top();
+            s.pop();
+            count++;
+
+            int x = pos / BOARD_SIZE;
+            int y = pos % BOARD_SIZE;
+            for (int d = 0; d < 4; d++) {
+                int nx = x + dx[d];
+                int ny = y + dy[d];
+
+                if (nx < 0 || ny < 0 || nx >= BOARD_SIZE || ny >= BOARD_SIZE)
+                    continue;
+
+                int npos = nx * BOARD_SIZE + ny;
+
+                if (!(m & (1ll << npos))) continue;
+
+                s.push(npos);
+                m ^= (1ll << npos);
             }
         }
-        score+=cnt*cnt;
+
+        score += std::pow(count, 1.5);
     }
+
     return score;
 }
 
@@ -80,7 +91,8 @@ int minimax(State state, int depth, int alpha, int beta) {
     for (int i = start; i < end; i++) {
         auto now = std::chrono::high_resolution_clock::now();
         if (std::chrono::duration_cast<std::chrono::milliseconds>(now - ::start).count() > time_limit_ms) {
-            return 0x4747;
+            time_out = true;
+            return 0;
         }
 
         Move mv = MOVES_BUF[i];
@@ -112,13 +124,14 @@ std::pair<int, Move> start_minimax(State state, int depth, int alpha=INT_MIN, in
         exit(-1);
     }
 
-    start = std::chrono::high_resolution_clock::now();
     std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, {} };
 
     int start = MOVES_BUF.size();
     int end = state.get_moves();
 
     for (int i = start; i < end; i++) {
+        if (time_out) break;
+
         Move mv = MOVES_BUF[i];
 
         State new_state = state;

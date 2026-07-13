@@ -18,18 +18,16 @@ int main() {
         set_time_limit(500);
     }
 
-    auto start = std::chrono::high_resolution_clock::now();
+    set_start_time();
 
     std::pair<int,Move> best;
     for (int depth = 1;; depth++) {
         auto move = start_minimax(state, depth, INT_MIN, INT_MAX);
         
-        if (move.first != 0x4747) {
-            best = move;
-            std::cerr << "completed depth " << depth << '\n';
-        } else {
-            break;
-        }
+        if (is_time_out()) break;
+
+        best = move;
+        std::cerr << "completed depth " << depth << '\n';
     }
 
     best.ss.print(std::cout);
