@@ -12,5 +12,4 @@ int main() {
     
     std::pair<int,Move> best=start_minimax(state,DEPTH);
     best.ss.print();
-    
 }
