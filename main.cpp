@@ -7,4 +7,5 @@ int main() {
     
     Move move = state.get_moves()[0];
     move.print();
+    //lugt
 }
