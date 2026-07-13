@@ -13,6 +13,7 @@
 int time_limit_ms = 500;
 std::chrono::high_resolution_clock::time_point start;
 bool time_out = false;
+int node_count = 0;
 
 void set_start_time() {
     start = std::chrono::high_resolution_clock::now();
@@ -22,63 +23,41 @@ void set_time_limit(int ms) {
     time_limit_ms = ms;
 }
 
-float BONUS=0.5;
-float BONUS_CORNER=0.67;
-
-int dx[]= { 0,1,0,-1 };
-int dy[]= { 1,0,-1,0 };
-
 bool is_time_out() {
     return time_out;
 }
 
-int evalm(uint64_t m)
-{
-    int score = 0;
+int get_node_count() {
+    return node_count;
+}
 
-    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
-        if (!(m & (1ll << i))) continue;
+int eval(State state) {
+    int red = __builtin_popcountll(state.board[0]);
+    int blue = __builtin_popcountll(state.board[1]);
+    int empty = __builtin_popcountll(state.empty);
 
-        int count = 0;
-        std::stack<int> s;
-        s.push(i);
-        m ^= (1ll << i);
+    if (red == 0) return INT_MIN + 1000;
+    if (blue == 0) return INT_MAX - 1000;
 
-        while (!s.empty()) {
-            int pos = s.top();
-            s.pop();
-            count++;
+    int material_weight = (empty < BOARD_SIZE * BOARD_SIZE / 3) ? 5 : 1;
+    int score = (red - blue) * material_weight;
 
-            int x = pos / BOARD_SIZE;
-            int y = pos % BOARD_SIZE;
-            for (int d = 0; d < 4; d++) {
-                int nx = x + dx[d];
-                int ny = y + dy[d];
+    const uint64_t CORNERS = 1ll 
+        | (1ll << (BOARD_SIZE - 1)) 
+        | (1ll << (BOARD_SIZE * BOARD_SIZE - 1)) 
+        | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
 
-                if (nx < 0 || ny < 0 || nx >= BOARD_SIZE || ny >= BOARD_SIZE)
-                    continue;
+    int red_corners = __builtin_popcount(state.board[0] & CORNERS);
+    int blue_corners = __builtin_popcount(state.board[1] & CORNERS);
 
-                int npos = nx * BOARD_SIZE + ny;
-
-                if (!(m & (1ll << npos))) continue;
-
-                s.push(npos);
-                m ^= (1ll << npos);
-            }
-        }
-
-        score += std::pow(count, 1.5);
-    }
+    score += (red_corners - blue_corners) * 10;
 
     return score;
 }
 
-int eval(State m)
-{
-    return evalm(m.board[0])-evalm(m.board[1]);
-}
-
 int minimax(State state, int depth, int alpha, int beta) {
+    node_count++;
+
     if (depth == 0) {
         return eval(state);
     }
@@ -89,9 +68,14 @@ int minimax(State state, int depth, int alpha, int beta) {
     int end = state.get_moves();
 
     for (int i = start; i < end; i++) {
-        auto now = std::chrono::high_resolution_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - ::start).count() > time_limit_ms) {
-            time_out = true;
+        if (node_count % 100000) {
+            auto now = std::chrono::high_resolution_clock::now();
+            if (std::chrono::duration_cast<std::chrono::milliseconds>(now - ::start).count() > time_limit_ms) {
+                time_out = true;
+            }
+        }
+
+        if (is_time_out()) {
             return 0;
         }
 
@@ -114,7 +98,11 @@ int minimax(State state, int depth, int alpha, int beta) {
 
     MOVES_BUF.resize(start);
 
-    if (start == end) best = 0;
+    if (start == end) {
+        State s = state;
+        s.turn = !s.turn;
+        best = minimax(s, depth - 1, alpha, beta);
+    }
 
     return best;
 }

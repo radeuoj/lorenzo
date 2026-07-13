@@ -8,6 +8,8 @@
 #define ss second
 
 int main() {
+    auto start = std::chrono::high_resolution_clock::now();
+
     State state;
     state.read();
 
@@ -31,6 +33,12 @@ int main() {
     }
 
     best.ss.print(std::cout);
+
+    auto now = std::chrono::high_resolution_clock::now();
+    float duration = (float)std::chrono::duration_cast<std::chrono::nanoseconds>(now - start).count() / 1'000'000'000;
+    std::cerr << "NODE COUNT: " << get_node_count() << '\n';
+    std::cerr << "NPS: " << (int)((float)get_node_count() / duration) << '\n';
+    std::cerr << "DURATION: " << duration << "s\n";
 
     // for (Move m : state.get_moves()) {
     //     int colo = __builtin_popcountll(state.get_colonization_zone(m.to));
