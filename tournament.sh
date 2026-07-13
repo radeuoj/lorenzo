@@ -11,7 +11,7 @@ mkdir $SAVE_DIR
 php ../ataxx-tools/arbiter/tournament.php \
     --binary ../andromeda/build/andromeda --name andromeda \
     --binary lorenzo --name lorenzo \
-    --rounds 10 \
+    --rounds 1 \
     --time 60
 
 #    --binary human --name Karen \
