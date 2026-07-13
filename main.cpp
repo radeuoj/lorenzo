@@ -1,11 +1,16 @@
 #include <iostream>
 #include "state.h"
+#include "minimax.h"
+
+#define ss second
+
+const int DEPTH=3;
 
 int main() {
     State state;
     state.read();
     
-    Move move = state.get_moves()[0];
-    move.print();
-    //lugt
+    std::pair<int,Move> best=start_minimax(state,DEPTH);
+    best.ss.print();
+    
 }
