@@ -15,16 +15,16 @@ std::chrono::high_resolution_clock::time_point start;
 bool time_out = false;
 int node_count = 0;
 
-Move cached_move = { -1, -1 };
+// Move cached_move = { -1, -1 };
 
-const int MAX_DEPTH = 64;
-Move killers[MAX_DEPTH][2];
+// const int MAX_DEPTH = 64;
+// Move killers[MAX_DEPTH][2];
 
-bool is_killer(Move m, int depth) {
-    if (depth >= MAX_DEPTH) return false;
-    return (killers[depth][0].from == m.from && killers[depth][0].to == m.to) ||
-           (killers[depth][1].from == m.from && killers[depth][1].to == m.to);
-}
+// bool is_killer(Move m, int depth) {
+//     if (depth >= MAX_DEPTH) return false;
+//     return (killers[depth][0].from == m.from && killers[depth][0].to == m.to) ||
+//            (killers[depth][1].from == m.from && killers[depth][1].to == m.to);
+// }
 
 void set_start_time() {
     start = std::chrono::high_resolution_clock::now();
@@ -111,12 +111,12 @@ int minimax(State state, int depth, int alpha, int beta) {
         }
 
         if (alpha > beta) {
-            if (depth < MAX_DEPTH) {
-                if (!(killers[depth][0].from == mv.from && killers[depth][0].to == mv.to)) {
-                    killers[depth][1] = killers[depth][0];
-                    killers[depth][0] = mv;
-                }
-            }
+            // if (depth < MAX_DEPTH) {
+            //     if (!(killers[depth][0].from == mv.from && killers[depth][0].to == mv.to)) {
+            //         killers[depth][1] = killers[depth][0];
+            //         killers[depth][0] = mv;
+            //     }
+            // }
 
             break;
         }
@@ -147,10 +147,10 @@ std::pair<int, Move> start_minimax(State state, int depth, int alpha=INT_MIN, in
     //     MOVES_BUF.push_back(cached_move);
     // }
 
-    std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [depth](Move a, Move b) {
-        if (a.from == cached_move.from && a.to == cached_move.to) return true;
-        else return false;
-    });
+    // std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [depth](Move a, Move b) {
+    //     if (a.from == cached_move.from && a.to == cached_move.to) return true;
+    //     else return false;
+    // });
 
     for (int i = start; i < end; i++) {
         if (time_out) break;
@@ -174,6 +174,6 @@ std::pair<int, Move> start_minimax(State state, int depth, int alpha=INT_MIN, in
 
     MOVES_BUF.resize(start);
 
-    cached_move = best.second;
+    // cached_move = best.second;
     return best;
 }
