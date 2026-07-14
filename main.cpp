@@ -7,7 +7,11 @@
 
 #define ss second
 
-const float B=1.5;
+const float OPENING=37;
+const float ENDGAME=10;
+const float OPENING_COEF=1.0;
+const float MIDDLE_COEF=2.3;
+const float ENDGAME_COEF=1.67;
 
 int main() {
     auto start = std::chrono::high_resolution_clock::now();
@@ -16,11 +20,14 @@ int main() {
     state.read();
 
     int empty_squares = std::popcount(state.empty);
-    if (10 <= empty_squares && empty_squares <= 30) {
+    /*if (10 <= empty_squares && empty_squares <= 30) {
         set_time_limit(1000*B);
     } else {
         set_time_limit(500*B);
-    }
+    }*/
+    if(empty_squares < ENDGAME) set_time_limit(1000 * ENDGAME_COEF);
+    else if(empty_squares > OPENING) set_time_limit(1000 * OPENING_COEF);
+    else set_time_limit(1000 * MIDDLE_COEF);
 
     set_start_time();
 

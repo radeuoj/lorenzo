@@ -52,7 +52,7 @@ int dy[]= { 1,0,-1,0 };
 
 const float COEF_EDGE=2.0;
 const float COEF_CORNER=2.67;
-const float COEF_CC=0.67;
+const float COEF_CC=1.25;
 
 int evalcc(uint64_t m)
 {
@@ -113,6 +113,7 @@ int eval(State state) {
     int blue_corners = std::popcount(state.board[1] & CORNERS);
     score += (red_corners - blue_corners) * 5;
     score += (evalcc(state.board[0]) - evalcc(state.board[1])) * COEF_CC;
+    // score += (dominated_empty(state.board[0]) - dominated_empty(state.board[1]));
     // int red_mobility = __builtin_popcountll(state.get_clones_bitboard(0));
     // int blue_mobility = __builtin_popcountll(state.get_clones_bitboard(1));
     // score += (red_mobility - blue_mobility) * 2;
