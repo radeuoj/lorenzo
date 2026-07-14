@@ -153,13 +153,19 @@ const uint64_t COLONIZATIONS[BOARD_SIZE * BOARD_SIZE] = {
     0b0100000110000000000000000000000000000000000000000,
 };
 
-void State::get_clones() {
-    uint64_t m = board[turn];
+uint64_t State::get_clones_bitboard(int side) {
+    uint64_t m = board[side];
     m |= (m & ~LEFT_COL) >> 1;
     m |= (m & ~RIGHT_COL) << 1;
     m |= (m & ~TOP_ROW) >> BOARD_SIZE;
     m |= (m & ~BOTTOM_ROW) << BOARD_SIZE;
     m &= empty; 
+
+    return m;
+}
+
+void State::get_clones() {
+    uint64_t m = get_clones_bitboard(turn);
 
     while (m) {
         int bit = __builtin_ctzll(m);
@@ -197,7 +203,7 @@ int State::get_moves() {
     int start = MOVES_BUF.size();
     get_clones();
     get_jumps();
-    sort_moves(start, MOVES_BUF.size());
+    // sort_moves(start, MOVES_BUF.size());
 
     return MOVES_BUF.size();
 }

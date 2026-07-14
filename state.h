@@ -24,6 +24,7 @@ struct State {
 
     void read();
     void print(std::ostream& out);
+    uint64_t get_clones_bitboard(int side);
     void get_clones();
     void get_jumps();
     void sort_moves(int start, int end);

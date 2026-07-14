@@ -9,10 +9,14 @@ rm -rf $SAVE_DIR
 mkdir $SAVE_DIR
 
 php ../ataxx-tools/arbiter/tournament.php \
-    --binary ../andromeda/build/andromeda --name andromeda \
     --binary lorenzo --name lorenzo \
+    --binary lorenzo_old_eval --name lorenzo_old_eval \
     --rounds 1 \
     --time 60
+    # --binary ../andromeda/build/andromeda --name andromeda \
+    # --binary lorenzo_naive_eval --name lorenzo_naive_eval \
+    # --binary lorenzo_sort --name lorenzo_sort \
+    # --binary ../lorenzo_good/lorenzo --name lorenzo_good \
 
 #    --binary human --name Karen \
 

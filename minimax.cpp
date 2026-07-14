@@ -47,8 +47,8 @@ int eval(State state) {
     int blue = __builtin_popcountll(state.board[1]);
     int empty = __builtin_popcountll(state.empty);
 
-    if (red == 0) return INT_MIN + 1000;
-    if (blue == 0) return INT_MAX - 1000;
+    if (red == 0 || (empty == 0 && blue > red)) return INT_MIN + 1000;
+    if (blue == 0 || (empty == 0 && red > blue)) return INT_MAX - 1000;
 
     int material_weight = (empty < BOARD_SIZE * BOARD_SIZE / 3) ? 5 : 1;
     int score = (red - blue) * material_weight;
@@ -60,8 +60,11 @@ int eval(State state) {
 
     int red_corners = __builtin_popcountll(state.board[0] & CORNERS);
     int blue_corners = __builtin_popcountll(state.board[1] & CORNERS);
+    score += (red_corners - blue_corners) * 5;
 
-    score += (red_corners - blue_corners) * 10;
+    // int red_mobility = __builtin_popcountll(state.get_clones_bitboard(0));
+    // int blue_mobility = __builtin_popcountll(state.get_clones_bitboard(1));
+    // score += (red_mobility - blue_mobility) * 2;
 
     return score;
 }
