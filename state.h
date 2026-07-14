@@ -11,7 +11,7 @@ const int BLUE = 1;
 void print_square(int pos);
 
 struct Move {
-    int from, to;
+    int8_t from, to;
 
     bool operator==(const Move& other) const;
 
@@ -23,6 +23,7 @@ struct State {
     bool turn = 0;
     uint64_t board[2] = { 0, 0 };
     uint64_t empty = 0;
+    uint64_t hash = 0;
 
     void read();
     void print(std::ostream& out);
@@ -43,3 +44,4 @@ const uint64_t LEFT_COL =   0b0000001'0000001'0000001'0000001'0000001'0000001'00
 const uint64_t RIGHT_COL =  0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
 const uint64_t TOP_ROW =    0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll;
 const uint64_t BOTTOM_ROW = 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll;
+
