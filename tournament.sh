@@ -8,11 +8,12 @@ SAVE_DIR=~/Desktop/ataxx-games
 rm -rf $SAVE_DIR
 mkdir $SAVE_DIR
 
-php ../ataxx-tools/arbiter/tournament.php \
+php ../ataxx-tools2/arbiter/tournament.php \
     --binary lorenzo --name lorenzo \
-    --binary lorenzo2 --name lorenzo2 \
-    --rounds 1 \
+    --binary ../andromeda/build/andromeda --name andromeda \
+    --rounds 10 \
     --time 60
+    # --binary lorenzo2 --name lorenzo2 \
     # --binary ../andromeda/build/andromeda --name andromeda \
     # --binary lorenzo_naive_eval --name lorenzo_naive_eval \
     # --binary lorenzo_sort --name lorenzo_sort \

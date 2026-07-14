@@ -20,10 +20,10 @@ int main() {
     // std::cerr << time << '\n';
 
     int empty_squares = std::popcount(state.empty);
-    if (10 <= empty_squares && empty_squares <= 30) {
+    if (10 <= empty_squares && empty_squares <= 35) {
         set_time_limit(1300);
-    } else if (time >= 5000) {
-        set_time_limit(750);
+    } else if (time >= 3000) {
+        set_time_limit(1000);
     } else {
         set_time_limit(100);
     }
