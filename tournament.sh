@@ -10,10 +10,13 @@ mkdir $SAVE_DIR
 
 php ../ataxx-tools/arbiter/tournament.php \
     --binary lorenzo --name lorenzo \
-    --binary lorenzo2 --name lorenzo2 \
-    --rounds 1 \
+    --binary ../andromeda/build/andromeda --name andromeda \
+    --rounds 10 \
     --time 60
-    # --binary ../andromeda/build/andromeda --name andromeda \
+    # --binary ../fluxx --name fluxx \
+    # --binary ../lorenzocc/lorenzo --name lorenzocc \
+    # --jobs 16
+    # --binary lorenzo2 --name lorenzo2 \
     # --binary lorenzo_naive_eval --name lorenzo_naive_eval \
     # --binary lorenzo_sort --name lorenzo_sort \
     # --binary ../lorenzo_good/lorenzo --name lorenzo_good \

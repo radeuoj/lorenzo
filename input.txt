@@ -1,9 +1,9 @@
 0
-xxoxxoo
-xxoxxxx
-xxooooo
-xxooooo
-xxoxxxo
-xooooox
-xo.ooox
-21266 5526
+oo....o
+oxx....
+xx.....
+xx.....
+xx..o..
+xxxoooo
+xxxxxoo
+42893 38278
