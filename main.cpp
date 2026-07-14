@@ -7,6 +7,8 @@
 
 #define ss second
 
+const float B=1.5;
+
 int main() {
     auto start = std::chrono::high_resolution_clock::now();
 
@@ -15,9 +17,9 @@ int main() {
 
     int empty_squares = std::popcount(state.empty);
     if (10 <= empty_squares && empty_squares <= 30) {
-        set_time_limit(1000);
+        set_time_limit(1000*B);
     } else {
-        set_time_limit(500);
+        set_time_limit(500*B);
     }
 
     set_start_time();

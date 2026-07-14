@@ -15,6 +15,11 @@ std::chrono::high_resolution_clock::time_point start;
 bool time_out = false;
 int node_count = 0;
 
+const uint64_t CORNERS = 1ll 
+        | (1ll << (BOARD_SIZE - 1)) 
+        | (1ll << (BOARD_SIZE * BOARD_SIZE - 1)) 
+        | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
+
 // Move cached_move = { -1, -1 };
 
 // const int MAX_DEPTH = 64;
@@ -42,6 +47,56 @@ int get_node_count() {
     return node_count;
 }
 
+int dx[]= { 0,1,0,-1 };
+int dy[]= { 1,0,-1,0 };
+
+const float COEF_EDGE=2.0;
+const float COEF_CORNER=2.67;
+const float COEF_CC=0.67;
+
+int evalcc(uint64_t m)
+{
+    int score = 0;
+
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        if (!(m & (1ll << i))) continue;
+
+        int count = 0;
+        std::stack<int> s;
+        s.push(i);
+        m ^= (1ll << i);
+
+        while (!s.empty()) {
+            int pos = s.top();
+            s.pop();
+            count++;
+
+            int x = pos / BOARD_SIZE;
+            int y = pos % BOARD_SIZE;
+            if(x==0 || x==BOARD_SIZE-1 ||y==0 || y==BOARD_SIZE-1) count += COEF_EDGE;
+            if(CORNERS >> pos & 1) count += COEF_CORNER;
+            for (int d = 0; d < 4; d++) {
+                int nx = x + dx[d];
+                int ny = y + dy[d];
+
+                if (nx < 0 || ny < 0 || nx >= BOARD_SIZE || ny >= BOARD_SIZE)
+                    continue;
+
+                int npos = nx * BOARD_SIZE + ny;
+
+                if (!(m & (1ll << npos))) continue;
+
+                s.push(npos);
+                m ^= (1ll << npos);
+            }
+        }
+
+        score += std::pow(count, 1.5);
+    }
+
+    return score;
+}
+
 int eval(State state) {
     int red = std::popcount(state.board[0]);
     int blue = std::popcount(state.board[1]);
@@ -53,15 +108,11 @@ int eval(State state) {
     int material_weight = (empty < BOARD_SIZE * BOARD_SIZE / 3) ? 5 : 1;
     int score = (red - blue) * material_weight;
 
-    const uint64_t CORNERS = 1ll 
-        | (1ll << (BOARD_SIZE - 1)) 
-        | (1ll << (BOARD_SIZE * BOARD_SIZE - 1)) 
-        | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
 
     int red_corners = std::popcount(state.board[0] & CORNERS);
     int blue_corners = std::popcount(state.board[1] & CORNERS);
     score += (red_corners - blue_corners) * 5;
-
+    score += (evalcc(state.board[0]) - evalcc(state.board[1])) * COEF_CC;
     // int red_mobility = __builtin_popcountll(state.get_clones_bitboard(0));
     // int blue_mobility = __builtin_popcountll(state.get_clones_bitboard(1));
     // score += (red_mobility - blue_mobility) * 2;
