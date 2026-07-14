@@ -22,4 +22,3 @@ php ../ataxx-tools/arbiter/tournament.php \
     # --binary ../lorenzo_good/lorenzo --name lorenzo_good \
 
 #    --binary human --name Karen \
-
