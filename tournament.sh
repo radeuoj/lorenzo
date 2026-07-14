@@ -10,7 +10,7 @@ mkdir $SAVE_DIR
 
 php ../ataxx-tools/arbiter/tournament.php \
     --binary lorenzo --name lorenzo \
-    --binary lorenzo_old_eval --name lorenzo_old_eval \
+    --binary lorenzo_eval2 --name lorenzo_eval2 \
     --rounds 1 \
     --time 60
     # --binary ../andromeda/build/andromeda --name andromeda \

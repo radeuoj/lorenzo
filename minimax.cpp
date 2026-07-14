@@ -43,9 +43,9 @@ int get_node_count() {
 }
 
 int eval(State state) {
-    int red = __builtin_popcountll(state.board[0]);
-    int blue = __builtin_popcountll(state.board[1]);
-    int empty = __builtin_popcountll(state.empty);
+    int red = std::popcount(state.board[0]);
+    int blue = std::popcount(state.board[1]);
+    int empty = std::popcount(state.empty);
 
     if (red == 0 || (empty == 0 && blue > red)) return INT_MIN + 1000;
     if (blue == 0 || (empty == 0 && red > blue)) return INT_MAX - 1000;
@@ -58,8 +58,8 @@ int eval(State state) {
         | (1ll << (BOARD_SIZE * BOARD_SIZE - 1)) 
         | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
 
-    int red_corners = __builtin_popcountll(state.board[0] & CORNERS);
-    int blue_corners = __builtin_popcountll(state.board[1] & CORNERS);
+    int red_corners = std::popcount(state.board[0] & CORNERS);
+    int blue_corners = std::popcount(state.board[1] & CORNERS);
     score += (red_corners - blue_corners) * 5;
 
     // int red_mobility = __builtin_popcountll(state.get_clones_bitboard(0));

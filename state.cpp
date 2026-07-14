@@ -194,8 +194,8 @@ void State::sort_moves(int start, int end) {
     std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [this](Move a, Move b) {
         if (a.is_clone() && !b.is_clone()) return true;
         if (!a.is_clone() && b.is_clone()) return false;
-        return __builtin_popcountll(get_colonization_zone(a.to)) > 
-            __builtin_popcountll(get_colonization_zone(b.to));
+        return std::popcount(get_colonization_zone(a.to)) > 
+            std::popcount(get_colonization_zone(b.to));
     });
 }
 
