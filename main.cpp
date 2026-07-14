@@ -9,18 +9,24 @@
 
 int main() {
     auto start = std::chrono::high_resolution_clock::now();
+    set_start_time();
 
     State state;
     state.read();
 
+    int time_red, time_blue;
+    std::cin >> time_red >> time_blue;
+    int time = state.turn ? time_blue : time_red;
+    // std::cerr << time << '\n';
+
     int empty_squares = std::popcount(state.empty);
     if (10 <= empty_squares && empty_squares <= 30) {
-        set_time_limit(1000);
+        set_time_limit(1300);
+    } else if (time >= 5000) {
+        set_time_limit(750);
     } else {
-        set_time_limit(500);
+        set_time_limit(100);
     }
-
-    set_start_time();
 
     std::pair<int,Move> best;
     for (int depth = 1;; depth++) {

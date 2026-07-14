@@ -9,6 +9,10 @@ void print_square(int pos, std::ostream& out) {
     out << col << line;
 }
 
+bool Move::operator==(const Move& other) const {
+    return from == other.from && to == other.to;
+} 
+
 bool Move::is_clone() {
     return from == -1;
 }

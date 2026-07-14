@@ -13,6 +13,8 @@ void print_square(int pos);
 struct Move {
     int from, to;
 
+    bool operator==(const Move& other) const;
+
     bool is_clone();
     void print(std::ostream& out);
 };

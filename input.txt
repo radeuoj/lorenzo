@@ -1,9 +1,9 @@
-1
-xoooxxx
-xooxxxx
-oxxxxxx
-o.oooxx
-oxxxxoo
-xoxxxoo
-xoxxxoo
-32761 33259
+0
+xxoxxoo
+xxoxxxx
+xxooooo
+xxooooo
+xxoxxxo
+xooooox
+xo.ooox
+21266 5526
