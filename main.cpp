@@ -26,6 +26,8 @@ int main() {
     Minimax minimax(time_limit);
 
     std::pair<int,Move> best;
+    int detected = 0;
+
     for (int depth = 1; depth <= 50; depth++) {
         auto move = minimax.search(state, depth, INT_MIN, INT_MAX);
         
@@ -33,6 +35,11 @@ int main() {
 
         best = move;
         std::cerr << "completed depth " << depth << '\n';
+
+        if (best.first >= INT_MAX - 2000) detected = 1;
+        if (best.first <= INT_MIN + 2000) detected = -1;
+
+        if (detected) break;
     }
 
     best.second.print(std::cout);
@@ -40,6 +47,11 @@ int main() {
     std::cerr << "nps " << minimax.get_nps() << '\n';
     std::cerr << "time spent " << minimax.get_time_spent() << '\n';
     std::cerr << "tp cutoffs " << minimax.tp_cutoffs << '\n';
+
+    if (detected) {
+        if (detected == 1) std::cerr << "detected RED win\n";
+        if (detected == -1) std::cerr << "detected BLUE win\n";
+    }
 
     exit(0);
 }

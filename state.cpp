@@ -221,14 +221,15 @@ const uint64_t ZOBRIST_TURN = 15874007412056140658ull;
 
 void State::read() {
     std::cin >> turn;
+    if (turn) hash ^= ZOBRIST_TURN;
 
     for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         char c;
         std::cin >> c;
 
         if (c == '.') empty |= (1ll << i);
-        else if (c == 'x') board[0] |= (1ll << i), hash ^= board[0];
-        else if (c == 'o') board[1] |= (1ll << i), hash ^= board[1];
+        else if (c == 'x') board[0] |= (1ll << i), hash ^= ZOBRIST[0][i];
+        else if (c == 'o') board[1] |= (1ll << i), hash ^= ZOBRIST[1][i];
         else std::cerr << "KYS!\n";
     }
 }

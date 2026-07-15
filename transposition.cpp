@@ -12,7 +12,7 @@ TPTable::TPTable() {
 }
 
 TPTable::~TPTable() {
-    delete table;
+    delete[] table;
 }
 
 TPRecord TPTable::get(uint64_t hash) {

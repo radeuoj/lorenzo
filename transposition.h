@@ -6,7 +6,7 @@
 const uint8_t TP_EXACT = 1;
 const uint8_t TP_LOWER_BOUND = 2;
 const uint8_t TP_UPPER_BOUND = 3;
-const uint64_t TP_SIZE = 1e8;
+const uint64_t TP_SIZE = 1e7;
 
 struct TPRecord {
     int score;
