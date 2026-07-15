@@ -1,7 +1,6 @@
 #pragma once
 
 #include "state.h"
-#include "transposition.h"
 
 #include <chrono>
 #include <climits>
@@ -13,18 +12,17 @@ struct Minimax {
     std::chrono::high_resolution_clock::time_point start;
     bool time_out = false;
     int node_count = 0;
-    int tp_cutoffs = 0;
 
-    Move killer[MAX_DEPTH];
-    TPTable table;
+    Move killers[MAX_DEPTH][2];
+    Move cached_move;
 
     Minimax(int time_limit_ms);
 
     int get_time_spent();
     int get_nps();
+    void store_killer(const Move& m, int depth);
 
     int eval(State state);
-    // bool try_move(State state, Move move, int& best, int depth, int& alpha, int& beta);
     int minimax(State state, int depth, int alpha, int beta);
     std::pair<int, Move> search(State state, int depth, int alpha, int beta);
 };

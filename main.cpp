@@ -38,6 +38,7 @@ int main() {
         if (minimax.time_out) break;
 
         best = move;
+        minimax.cached_move = move.second;
         std::cerr << "completed depth " << depth << '\n';
 
         if (best.first >= INT_MAX - 2000) detected = 1;
@@ -50,7 +51,6 @@ int main() {
     std::cerr << "nodes " << minimax.node_count << '\n';
     std::cerr << "nps " << minimax.get_nps() << '\n';
     std::cerr << "time spent " << minimax.get_time_spent() << '\n';
-    std::cerr << "tp cutoffs " << minimax.tp_cutoffs << '\n';
 
     if (detected) {
         if (detected == 1) std::cerr << "detected RED win\n";

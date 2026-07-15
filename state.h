@@ -3,7 +3,6 @@
 #include "move.h"
 
 #include <cstdint>
-#include <vector>
 #include <iostream>
 
 const int BOARD_SIZE = 7;
@@ -13,8 +12,6 @@ struct State {
     bool turn = 0;
     uint64_t board[2] = { 0, 0 };
     uint64_t empty = 0;
-    uint64_t hash = 0;
-
     void read();
     void print(std::ostream& out);
 
@@ -29,7 +26,6 @@ struct State {
     uint64_t get_colonization_zone(int pos);
     void colonize_zone(int pos);
     void make_move(Move move);
-
     bool is_move_legal(Move move);
 };
 
