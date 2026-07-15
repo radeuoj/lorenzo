@@ -2,10 +2,6 @@
 #include "state.h"
 #include "minimax.h"
 #include <climits>
-#include <chrono>
-#include <thread>
-
-#define ss second
 
 int main() {
     State state;
@@ -19,18 +15,18 @@ int main() {
     int empty_squares = std::popcount(state.empty);
     int time_limit;
 
-    if (10 <= empty_squares && empty_squares <= 30) {
+    if (10 <= empty_squares && empty_squares <= 35) {
         time_limit = 1300;
-    } else if (time >= 5000) {
-        time_limit = 750;
+    } else if (time >= 3000) {
+        time_limit = 1000;
     } else {
         time_limit = 100;
     }
 
-    auto minimax = Minimax(time_limit);
+    Minimax minimax(time_limit);
 
     std::pair<int,Move> best;
-    for (int depth = 1;; depth++) {
+    for (int depth = 1; depth <= 1000; depth++) {
         auto move = minimax.search(state, depth, INT_MIN, INT_MAX);
         
         if (minimax.time_out) break;
@@ -39,8 +35,10 @@ int main() {
         std::cerr << "completed depth " << depth << '\n';
     }
 
-    best.ss.print(std::cout);
+    best.second.print(std::cout);
     std::cerr << "nodes " << minimax.node_count << '\n';
     std::cerr << "nps " << minimax.get_nps() << '\n';
     std::cerr << "time spent " << minimax.get_time_spent() << '\n';
+
+    exit(0);
 }

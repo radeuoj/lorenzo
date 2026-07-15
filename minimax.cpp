@@ -27,7 +27,7 @@ int Minimax::get_nps() {
     return (long long)node_count * 1000 / ms;
 }
 
-int Minimax::eval(const State& state) {
+int Minimax::eval(State state) {
     int red = std::popcount(state.board[0]);
     int blue = std::popcount(state.board[1]);
     int empty = std::popcount(state.empty);
@@ -56,21 +56,21 @@ int Minimax::eval(const State& state) {
     return score;
 }
 
-bool Minimax::try_move(State state, Move move, int& best, int depth, int& alpha, int& beta) {
-    bool turn = state.turn;
-    state.make_move(move);
-    int score = minimax(state, depth - 1, alpha, beta);
+// bool Minimax::try_move(State state, Move move, int& best, int depth, int& alpha, int& beta) {
+//     bool turn = state.turn;
+//     state.make_move(move);
+//     int score = minimax(state, depth - 1, alpha, beta);
 
-    if (turn == 0) {
-        best = std::max(best, score);
-        alpha = std::max(alpha, score);
-    } else {
-        best = std::min(best, score);
-        beta = std::min(beta, score);
-    }
+//     if (turn == 0) {
+//         best = std::max(best, score);
+//         alpha = std::max(alpha, score);
+//     } else {
+//         best = std::min(best, score);
+//         beta = std::min(beta, score);
+//     }
 
-    return best == score;
-}
+//     return best == score;
+// }
 
 int Minimax::minimax(State state, int depth, int alpha, int beta) {
     node_count++;
