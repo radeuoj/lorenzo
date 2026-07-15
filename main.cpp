@@ -3,9 +3,6 @@
 
 #include <iostream>
 #include <climits>
-#include <fstream>
-
-const char* TP_TABLE_FILE_NAME = "lorenzo.tp";
 
 int main() {
     State state;
@@ -33,7 +30,7 @@ int main() {
     int detected = 0;
 
     for (int depth = 1; depth <= 50; depth++) {
-        auto move = minimax.search(state, depth, INT_MIN, INT_MAX);
+        auto move = minimax.minimax(state, depth, INT_MIN, INT_MAX);
         
         if (minimax.time_out) break;
 

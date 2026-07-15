@@ -136,7 +136,7 @@ void State::print(std::ostream& out) {
     }
 }
 
-uint64_t State::get_clones_bitboard(int side) {
+uint64_t State::get_clones_bitboard(int side) const {
     uint64_t m = board[side];
     m |= (m & ~LEFT_COL) >> 1;
     m |= (m & ~RIGHT_COL) << 1;
@@ -147,11 +147,11 @@ uint64_t State::get_clones_bitboard(int side) {
     return m;
 }
 
-uint64_t State::get_jumps_bitboard(int from) {
+uint64_t State::get_jumps_bitboard(int from) const {
     return JUMPS[from] & empty;
 }
 
-int State::gen_clones(Move* dest) {
+int State::gen_clones(Move* dest) const {
     int size = 0;
     uint64_t m = get_clones_bitboard(turn);
 
@@ -166,7 +166,7 @@ int State::gen_clones(Move* dest) {
     return size;
 }
 
-int State::gen_jumps(Move* dest) {
+int State::gen_jumps(Move* dest) const {
     int size = 0;
 
     for (int8_t i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
@@ -186,20 +186,10 @@ int State::gen_jumps(Move* dest) {
     return size;
 }
 
-// void State::sort_moves(int start, int end) {
-//     std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [this](Move a, Move b) {
-//         if (a.is_clone() && !b.is_clone()) return true;
-//         if (!a.is_clone() && b.is_clone()) return false;
-//         return std::popcount(get_colonization_zone(a.to)) > 
-//             std::popcount(get_colonization_zone(b.to));
-//     });
-// }
-
-int State::gen_moves(Move* dest) {
+int State::gen_moves(Move* dest) const {
     int size = 0;
     size += gen_clones(dest);
     size += gen_jumps(dest + size);
-    // sort_moves(start, MOVES_BUF.size());
 
     if (size > MAX_MOVES) {
         std::cerr << "BRO YOU ARE DUMASS AND GENED MORE THAN ENOUGH MOVES\n";
@@ -209,7 +199,7 @@ int State::gen_moves(Move* dest) {
     return size;
 }
 
-uint64_t State::get_colonization_zone(int pos) {
+uint64_t State::get_colonization_zone(int pos) const {
     return COLONIZATIONS[pos] & board[!turn];
 }
 
@@ -233,7 +223,7 @@ void State::make_move(Move move) {
     turn = !turn;
 }
 
-bool State::is_move_legal(Move move) {
+bool State::is_move_legal(Move move) const {
     if (move.is_null()) {
         return false;
     } else if (move.is_clone()) {

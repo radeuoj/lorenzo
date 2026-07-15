@@ -15,17 +15,16 @@ struct State {
     void read();
     void print(std::ostream& out);
 
-    uint64_t get_clones_bitboard(int side);
-    uint64_t get_jumps_bitboard(int from);
+    uint64_t get_clones_bitboard(int side) const;
+    uint64_t get_jumps_bitboard(int from) const;
 
-    int gen_clones(Move* dest);
-    int gen_jumps(Move* dest);
-    // void sort_moves(int start, int end);
-    int gen_moves(Move* dest);
+    int gen_clones(Move* dest) const;
+    int gen_jumps(Move* dest) const;
+    int gen_moves(Move* dest) const;
 
-    uint64_t get_colonization_zone(int pos);
+    uint64_t get_colonization_zone(int pos) const;
     void colonize_zone(int pos);
     void make_move(Move move);
-    bool is_move_legal(Move move);
+    bool is_move_legal(Move move) const;
 };
 

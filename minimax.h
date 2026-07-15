@@ -22,7 +22,6 @@ struct Minimax {
     int get_nps();
     void store_killer(const Move& m, int depth);
 
-    int eval(State state);
-    int minimax(State state, int depth, int alpha, int beta);
-    std::pair<int, Move> search(State state, int depth, int alpha, int beta);
+    int eval(const State& state);
+    std::pair<int, Move> minimax(const State& state, int depth, int alpha, int beta);
 };
