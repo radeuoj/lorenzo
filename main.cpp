@@ -4,25 +4,29 @@
 #include <iostream>
 #include <climits>
 
+int compute_time_limit(int remaining, int empty) {
+    int time_limit;
+
+    if (10 <= empty && empty <= 35) {
+        time_limit = 1300;
+    } else if (remaining >= 3000) {
+        time_limit = 1000;
+    } else {
+        time_limit = 100;
+    }
+
+    return time_limit;
+}
+
 int main() {
     State state;
     state.read();
 
     int time_red, time_blue;
     std::cin >> time_red >> time_blue;
-    int time = state.turn ? time_blue : time_red;
-    // std::cerr << time << '\n';
+    int remaining = state.turn ? time_blue : time_red;
 
-    int empty_squares = std::popcount(state.empty);
-    int time_limit = 5000;
-
-    if (10 <= empty_squares && empty_squares <= 35) {
-        time_limit = 1300;
-    } else if (time >= 3000) {
-        time_limit = 1000;
-    } else {
-        time_limit = 100;
-    }
+    int time_limit = compute_time_limit(remaining, std::popcount(state.empty));
 
     Minimax minimax(time_limit);
 
