@@ -11,6 +11,12 @@ static const uint64_t CORNERS = 1ll
     | (1ll << (BOARD_SIZE * BOARD_SIZE - 1))
     | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
 
+static const uint64_t EDGES =
+      0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll
+    | 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll
+    | 0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll
+    | 0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
+
 Minimax::Minimax(int time_limit_ms) {
     this->time_limit_ms = time_limit_ms;
     start = std::chrono::high_resolution_clock::now();
@@ -49,12 +55,24 @@ int Minimax::eval(const State& state) {
     if (red == 0 || (empty == 0 && blue > red)) return INT_MIN + 1000 + red - blue;
     if (blue == 0 || (empty == 0 && red > blue)) return INT_MAX - 1000 - blue + red;
 
-    int material_weight = (empty < BOARD_SIZE * BOARD_SIZE / 3) ? 5 : 1;
-    int score = (red - blue) * material_weight;
+    const float MAX_PROGRESS = 45;
 
-    int red_corners = std::popcount(state.board[0] & CORNERS);
-    int blue_corners = std::popcount(state.board[1] & CORNERS);
-    score += (red_corners - blue_corners) * 5;
+    float progress = MAX_PROGRESS - empty;
+    float material_weight = 2 + 3 * progress / MAX_PROGRESS;
+    float score = (red - blue) * material_weight;
+
+    float corner_weight = 3 + 5 * progress / MAX_PROGRESS;
+    float red_corners = std::popcount(state.board[0] & CORNERS);
+    float blue_corners = std::popcount(state.board[1] & CORNERS);
+    score += (red_corners - blue_corners) * corner_weight;
+
+    float red_edges = std::popcount(state.board[0] & EDGES);
+    float blue_edges = std::popcount(state.board[1] & EDGES);
+    score += (red_edges - blue_edges) * 2;
+
+    float red_mobility = std::popcount(state.get_clones_bitboard(0));
+    float blue_mobility = std::popcount(state.get_clones_bitboard(1));
+    score += (red_mobility - blue_mobility);
 
     return score;
 }
