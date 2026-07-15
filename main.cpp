@@ -4,8 +4,12 @@
 #include <iostream>
 #include <climits>
 
-int compute_time_limit(int remaining, int empty) {
-    return remaining / 35;
+int compute_time_limit(int remaining, int empty) { // best is 20 with 35/45
+    if (empty < BOARD_SIZE * BOARD_SIZE / 4) {
+        return remaining / 10;
+    } else {
+        return remaining / 35;
+    }
 }
 
 int main() {
@@ -25,25 +29,45 @@ int main() {
     int last_depth = 0;
 
     for (int depth = 1; depth <= 50; depth++) {
-        auto move = minimax.minimax(state, depth, INT_MIN, INT_MAX);
-        
-        if (minimax.time_out) break;
+        int alpha = INT_MIN;
+        int beta = INT_MAX;
 
-        best = move;
-        minimax.cached_move = move.second;
-        last_depth = depth;
-        
+        if (depth >= 5) {
+            alpha = best.first - 50;
+            beta = best.first + 50;
+        }
+
+        while (true) {
+            auto move = minimax.minimax(state, depth, alpha, beta);
+            if (minimax.time_out) goto done;
+
+            if (move.first <= alpha) {
+                alpha = std::max(alpha - 200, INT_MIN);
+                continue;
+            }
+            if (move.first >= beta) {
+                beta = std::min(beta + 200, INT_MAX);
+                continue;
+            }
+
+            best = move;
+            minimax.cached_move = move.second;
+            last_depth = depth;
+            break;
+        }
+
         if (best.first >= INT_MAX - 2000) detected = 1;
         if (best.first <= INT_MIN + 2000) detected = -1;
-        
+
         if (detected) break;
     }
+    done:
     
     best.second.print(std::cout);
-    std::cerr << "completed depth " << last_depth << '\n';
-    std::cerr << "score " << best.first << '\n';
-    std::cerr << "nps " << minimax.get_nps() << '\n';
-    std::cerr << "time spent " << minimax.get_time_spent() << '\n';
+    std::cerr << "kibitz completed depth " << last_depth << '\n';
+    std::cerr << "kibitz score " << best.first << '\n';
+    std::cerr << "kibitz nps " << minimax.get_nps() << '\n';
+    std::cerr << "kibitz time spent " << minimax.get_time_spent() << '\n';
 
     if (detected) {
         if (detected == 1) std::cerr << "detected RED win\n";

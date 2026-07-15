@@ -88,6 +88,15 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         return { eval(state), NULL_MOVE };
     }
 
+    if (depth >= 3 && std::popcount(state.board[state.turn]) > 5) {
+        State s = state;
+        s.turn = !s.turn;
+        auto [score, _] = minimax(s, depth - 3, alpha, beta);
+
+        if (state.turn == 0 && score >= beta) return { score, NULL_MOVE };
+        else if (state.turn == 1 && score <= alpha) return { score, NULL_MOVE };
+    }
+
     std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, NULL_MOVE };
 
     Move moves[MAX_MOVES];
