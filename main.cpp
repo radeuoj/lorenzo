@@ -5,17 +5,7 @@
 #include <climits>
 
 int compute_time_limit(int remaining, int empty) {
-    int time_limit;
-
-    if (10 <= empty && empty <= 35) {
-        time_limit = 1300;
-    } else if (remaining >= 3000) {
-        time_limit = 1000;
-    } else {
-        time_limit = 100;
-    }
-
-    return time_limit;
+    return remaining / 35;
 }
 
 int main() {
