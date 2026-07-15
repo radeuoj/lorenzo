@@ -12,6 +12,7 @@ struct State {
     bool turn = 0;
     uint64_t board[2] = { 0, 0 };
     uint64_t empty = 0;
+    uint64_t hash = 0;
     void read();
     void print(std::ostream& out);
 

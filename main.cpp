@@ -59,8 +59,8 @@ int main() {
 
         if (minimax.time_out) break;
 
-        if (best.first >= INT_MAX - 2000) detected = 1;
-        if (best.first <= INT_MIN + 2000) detected = -1;
+        if (best.first >= 28000) detected = 1;
+        if (best.first <= -28000) detected = -1;
 
         if (detected) break;
     }

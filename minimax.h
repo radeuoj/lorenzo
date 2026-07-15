@@ -1,6 +1,7 @@
 #pragma once
 
 #include "state.h"
+#include "transposition.h"
 
 #include <chrono>
 #include <climits>
@@ -15,6 +16,7 @@ struct Minimax {
 
     Move killers[MAX_DEPTH][2];
     Move cached_move;
+    TPTable tt;
 
     Minimax(int time_limit_ms);
 

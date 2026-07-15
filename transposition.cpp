@@ -1,41 +1,74 @@
 #include "transposition.h"
 
-bool TPRecord::is_cutoff(int depth, int alpha, int beta) {
-    return this->depth >= depth &&
-        (type == TP_EXACT ||
-        (type == TP_LOWER_BOUND && score >= beta) ||
-        (type == TP_UPPER_BOUND && score <= alpha));
+#include <cstring>
+
+bool TPRecord::is_cutoff(int depth, int alpha, int beta) const {
+    return false;
+}
+
+static inline uint16_t get_fingerprint(uint64_t hash) {
+    return (hash >> TP_BITS) & 0xFFFF;
+}
+
+static inline int get_index(uint64_t hash) {
+    return hash & (TP_SIZE - 1);
 }
 
 TPTable::TPTable() {
-    table = new TPRecord[TP_SIZE];
+    table = new TPRecord[TP_SIZE][TP_BUCKET];
 }
 
 TPTable::~TPTable() {
     delete[] table;
 }
 
-TPRecord TPTable::get(uint64_t hash) {
-    return table[hash % TP_SIZE];
+void TPTable::clear() {
+    std::memset(table, 0, (size_t)TP_SIZE * TP_BUCKET * sizeof(TPRecord));
 }
 
-void TPTable::add(uint64_t hash, int score, Move best, uint8_t depth, uint8_t type) {
-    TPRecord old = table[hash % TP_SIZE];
-    if (old.type == 0 || old.hash != hash || depth >= old.depth || type == TP_EXACT) {
-        table[hash % TP_SIZE] = { score, best, depth, type, hash };
+void TPTable::prefetch(uint64_t hash) const {
+    int index = get_index(hash);
+    __builtin_prefetch(&table[index]);
+}
+
+const TPRecord* TPTable::probe(uint64_t hash) const {
+    int index = get_index(hash);
+    uint16_t fp = get_fingerprint(hash);
+
+    for (int i = 0; i < TP_BUCKET; i++) {
+        const TPRecord& rec = table[index][i];
+        if (rec.fingerprint == fp && rec.type != 0) {
+            return &rec;
+        }
     }
+    return nullptr;
 }
 
-void TPTable::dump(std::ostream& out) {
-    for (int i = 0; i < TP_SIZE; i++) {
-        TPRecord& rec = table[i];
-        out << rec.score << ' ' << rec.best.from << ' ' << rec.best.to << ' ' << rec.depth << ' ' << rec.type << ' ' << rec.hash << '\n'; 
+void TPTable::store(uint64_t hash, int16_t score, Move best, uint8_t depth, uint8_t type) {
+    int index = get_index(hash);
+    uint16_t fp = get_fingerprint(hash);
+
+    for (int i = 0; i < TP_BUCKET; i++) {
+        TPRecord& rec = table[index][i];
+        if (rec.type == 0) {
+            rec = { fp, score, best, depth, type };
+            return;
+        }
+        if (rec.fingerprint == fp) {
+            if (depth >= rec.depth || type == TP_EXACT) {
+                rec = { fp, score, best, depth, type };
+            }
+            return;
+        }
     }
-}
 
-void TPTable::read(std::istream& in) {
-    for (int i = 0; i < TP_SIZE; i++) {
-        TPRecord& rec = table[i];
-        in >> rec.score >> rec.best.from >> rec.best.to >> rec.depth >> rec.type >> rec.hash; 
+    int shallowest = 0;
+    for (int i = 1; i < TP_BUCKET; i++) {
+        if (table[index][i].depth < table[index][shallowest].depth) {
+            shallowest = i;
+        }
+    }
+    if (depth >= table[index][shallowest].depth) {
+        table[index][shallowest] = { fp, score, best, depth, type };
     }
 }

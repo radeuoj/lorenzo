@@ -1,4 +1,5 @@
 #include "state.h"
+#include "zobrist.h"
 
 #include <iostream>
 #include <algorithm>
@@ -114,16 +115,19 @@ const uint64_t COLONIZATIONS[BOARD_SIZE * BOARD_SIZE] = {
 
 void State::read() {
     std::cin >> turn;
+    hash = 0;
 
     for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         char c;
         std::cin >> c;
 
         if (c == '.') empty |= (1ll << i);
-        else if (c == 'x') board[0] |= (1ll << i);
-        else if (c == 'o') board[1] |= (1ll << i);
+        else if (c == 'x') { board[0] |= (1ll << i); hash ^= ZOBRIST[0][i]; }
+        else if (c == 'o') { board[1] |= (1ll << i); hash ^= ZOBRIST[1][i]; }
         else std::cerr << "KYS!\n";
     }
+
+    if (turn) hash ^= ZOBRIST_SIDE;
 }
 
 void State::print(std::ostream& out) {
@@ -208,18 +212,27 @@ void State::colonize_zone(int pos) {
 
     board[0] ^= m;
     board[1] ^= m;
+
+    while (m) {
+        int sq = __builtin_ctzll(m);
+        m ^= 1ll << sq;
+        hash ^= ZOBRIST[!turn][sq] ^ ZOBRIST[turn][sq];
+    }
 }
 
 void State::make_move(Move move) {
+    hash ^= ZOBRIST[turn][move.to];
     board[turn] ^= (1ll << move.to);
     empty ^= (1ll << move.to);
 
     if (!move.is_clone()) {
+        hash ^= ZOBRIST[turn][move.from];
         board[turn] ^= (1ll << move.from);
         empty ^= (1ll << move.from);
     }
 
     colonize_zone(move.to);
+    hash ^= ZOBRIST_SIDE;
     turn = !turn;
 }
 
