@@ -26,8 +26,9 @@ int main() {
 
     Minimax minimax(time_limit);
 
-    std::pair<int,Move> best;
+    std::pair<int, Move> best;
     int detected = 0;
+    int last_depth = 0;
 
     for (int depth = 1; depth <= 50; depth++) {
         auto move = minimax.minimax(state, depth, INT_MIN, INT_MAX);
@@ -36,16 +37,17 @@ int main() {
 
         best = move;
         minimax.cached_move = move.second;
-        std::cerr << "completed depth " << depth << '\n';
-
+        last_depth = depth;
+        
         if (best.first >= INT_MAX - 2000) detected = 1;
         if (best.first <= INT_MIN + 2000) detected = -1;
-
+        
         if (detected) break;
     }
-
+    
     best.second.print(std::cout);
-    std::cerr << "nodes " << minimax.node_count << '\n';
+    std::cerr << "completed depth " << last_depth << '\n';
+    std::cerr << "score " << best.first << '\n';
     std::cerr << "nps " << minimax.get_nps() << '\n';
     std::cerr << "time spent " << minimax.get_time_spent() << '\n';
 
