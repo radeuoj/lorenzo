@@ -8,5 +8,5 @@ int main() {
     std::uniform_int_distribution<uint64_t> distr;
 
     for (int i = 0; i < 49; i++)
-        std::cout << distr(eng) << ",\n";
+        std::cout << distr(eng) << "ull,\n";
 }

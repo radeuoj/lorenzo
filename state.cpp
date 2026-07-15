@@ -3,55 +3,10 @@
 #include <iostream>
 #include <algorithm>
 
-void print_square(int pos, std::ostream& out) {
-    char col = pos % BOARD_SIZE + 'a';
-    int line = pos / BOARD_SIZE + 1;
-    out << col << line;
-}
-
-bool Move::operator==(const Move& other) const {
-    return from == other.from && to == other.to;
-} 
-
-bool Move::is_clone() {
-    return from == -1;
-}
-
-void Move::print(std::ostream& out) {
-    if (is_clone()) {
-        print_square(to, out);
-    } else {
-        print_square(from, out);
-        out << '-';
-        print_square(to, out);
-    }
-}
-
-void State::read() {
-    std::cin >> turn;
-
-    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
-        char c;
-        std::cin >> c;
-
-        if (c == '.') empty |= (1ll << i);
-        else if (c == 'x') board[0] |= (1ll << i);
-        else if (c == 'o') board[1] |= (1ll << i);
-        else std::cerr << "KYS!\n";
-    }
-}
-
-void State::print(std::ostream& out) {
-    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
-        if (board[0] & (1ll << i)) out << 'x';
-        else if (board[1] & (1ll << i)) out << 'o';
-        else out << '.';
-
-        if (i % 7 == 6) out << '\n';
-    }
-}
-
-std::vector<Move> MOVES_BUF;
+const uint64_t LEFT_COL =   0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll;
+const uint64_t RIGHT_COL =  0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
+const uint64_t TOP_ROW =    0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll;
+const uint64_t BOTTOM_ROW = 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll;
 
 const uint64_t JUMPS[BOARD_SIZE * BOARD_SIZE] = {
     0b0000000000000000000000000000000011100001000000100,
@@ -159,110 +114,134 @@ const uint64_t COLONIZATIONS[BOARD_SIZE * BOARD_SIZE] = {
 
 const uint64_t ZOBRIST[2][BOARD_SIZE * BOARD_SIZE] = {
     {
-        5470872728191034083,
-        18343909630775831555,
-        12631265794507091645,
-        6817384991955621308,
-        5102837201379992020,
-        10841115303892870283,
-        10691645296835939252,
-        5690232311294107126,
-        11822415917004875850,
-        1195108835040122637,
-        11328703993267455631,
-        17927860243151526743,
-        9616216756674236400,
-        4171574852021995160,
-        3001809363769487664,
-        17842001244239908827,
-        8752066332375512575,
-        13459757552377232995,
-        9610657010546455627,
-        13908115177343329774,
-        201675575905334837,
-        8937329560885197729,
-        3180534255029809083,
-        6450769843597808472,
-        3539551674434790153,
-        10851090921265684835,
-        10688484059348495917,
-        7649887448635774012,
-        4304528652234316078,
-        584306159989922216,
-        16769471424875570259,
-        7866831985444165243,
-        3969315902374749908,
-        18312817433751028900,
-        6799094105578621982,
-        13712915662148657163,
-        14695554116842483580,
-        1108572199709644991,
-        9322480985497313132,
-        5658696405643674081,
-        14707429034195859377,
-        6658903834772730998,
-        5691565957299902360,
-        7350437315689835743,
-        7001143580157677185,
-        12155867321002708612,
-        9468830658139158679,
-        9994547952563760026,
-        3880686277633990028,
+        5813177498833161366ull,
+        4296998484787538955ull,
+        2903080070312622822ull,
+        3364365473090093735ull,
+        2053505212414408657ull,
+        9236570265543066506ull,
+        5193383755783500412ull,
+        4004623401508482088ull,
+        1830984547791752625ull,
+        194175184915299351ull,
+        6248311245344088376ull,
+        6476022406117998270ull,
+        6171754669547416766ull,
+        8625500731720836131ull,
+        14733706083729882650ull,
+        11644766812001660636ull,
+        12110233379502974278ull,
+        1663415384851965502ull,
+        9260634695528448449ull,
+        5696234899525645340ull,
+        8387284423130058493ull,
+        5402555320555167353ull,
+        11243106080851829136ull,
+        9303010422639219394ull,
+        13447654751048549457ull,
+        2775849139560641016ull,
+        6197641213005292515ull,
+        592685342863017975ull,
+        12725468399148546333ull,
+        14734261498494558518ull,
+        16247821719381746248ull,
+        4527656983739485983ull,
+        16869424606236307349ull,
+        10137160768834212863ull,
+        2362128921697435913ull,
+        3970968515906970988ull,
+        14845723621332847573ull,
+        15198067523090101676ull,
+        10605788947231426681ull,
+        17699645269722349183ull,
+        9437858945181578028ull,
+        5486438960189177716ull,
+        17227917888139980633ull,
+        4048344878906252453ull,
+        10406559066010382269ull,
+        4205300894964288252ull,
+        6708968634307655231ull,
+        14519196921078479313ull,
+        2729090520056333378ull,
     },
     {
-        557897847298498257,
-        12493773018101785986,
-        14881091515267464742,
-        11089626810321894419,
-        1968319256298424703,
-        13351221328353571022,
-        322086647459552006,
-        11028837953754967375,
-        12260365656866798502,
-        2556621164124881221,
-        10445185595528213711,
-        1887877546481361032,
-        12376155444573144284,
-        3044247620268580485,
-        9356491551682262029,
-        7395129197713414665,
-        12151849155778397349,
-        17359213787616687196,
-        5811167954935101388,
-        15895020979514882681,
-        16010008228360194794,
-        1440933881403259801,
-        10888817668373753257,
-        5322256596349761489,
-        8301485367039356886,
-        1855868250326129852,
-        2798617472963774892,
-        5802557454799949598,
-        13450097163039289340,
-        11013260222519025220,
-        17815025635013040588,
-        11419173832500060646,
-        16738761544308108063,
-        9838935806708588471,
-        3490414249143939175,
-        15526823046642482795,
-        18324609019708904277,
-        2988326402802184737,
-        8258958529904713225,
-        14739800728499842642,
-        16325794386487885807,
-        267782661360675741,
-        3260647789747970999,
-        505876435890832765,
-        8573109123925960452,
-        25454174745094911,
-        2595051264084981757,
-        13568529890645152506,
-        7049201174716271590,
+        3130813931327845248ull,
+        8734402830641220439ull,
+        17759042133415437326ull,
+        6836227193068720679ull,
+        10086586303916915478ull,
+        1101056555758321464ull,
+        21476269625088963ull,
+        4337032968572801098ull,
+        17399404755178978035ull,
+        16100833680930132698ull,
+        10220183358193841408ull,
+        8828516790199348954ull,
+        9899884948190895345ull,
+        2563092329384796853ull,
+        16464600658462123864ull,
+        3084955182765882151ull,
+        14273533141485659546ull,
+        15229271633165453888ull,
+        17774515184432380656ull,
+        11721222373826294911ull,
+        7590191062592637893ull,
+        17615475453301686411ull,
+        8363750487643164011ull,
+        8310799799521387129ull,
+        8900208883809492674ull,
+        3560481525329887638ull,
+        11515341648486916880ull,
+        10673583817093461097ull,
+        8447852437699413339ull,
+        252011647268712042ull,
+        2055006544532927516ull,
+        14469847994582876449ull,
+        13412383884173873873ull,
+        15932231338590532988ull,
+        1026259496400511718ull,
+        8968056842386437360ull,
+        1814209104806266895ull,
+        11716185847548989621ull,
+        16916380771964783280ull,
+        15664386958467145201ull,
+        8593386137023945062ull,
+        15489205005667665048ull,
+        11652008427824644326ull,
+        3134246436814180574ull,
+        5854235096236294539ull,
+        2177791478737967363ull,
+        3466215552196824172ull,
+        16921442752202586319ull,
+        8832862921064687612ull,
     }
 };
 
-const uint64_t ZOBRIST_TURN = 11761228555448173890;
+const uint64_t ZOBRIST_TURN = 15874007412056140658ull;
+
+void State::read() {
+    std::cin >> turn;
+
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        char c;
+        std::cin >> c;
+
+        if (c == '.') empty |= (1ll << i);
+        else if (c == 'x') board[0] |= (1ll << i);
+        else if (c == 'o') board[1] |= (1ll << i);
+        else std::cerr << "KYS!\n";
+    }
+}
+
+void State::print(std::ostream& out) {
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        if (board[0] & (1ll << i)) out << 'x';
+        else if (board[1] & (1ll << i)) out << 'o';
+        else out << '.';
+
+        if (i % 7 == 6) out << '\n';
+    }
+}
 
 uint64_t State::get_clones_bitboard(int side) {
     uint64_t m = board[side];
@@ -275,48 +254,66 @@ uint64_t State::get_clones_bitboard(int side) {
     return m;
 }
 
-void State::get_clones() {
+uint64_t State::get_jumps_bitboard(int from) {
+    return JUMPS[from] & empty;
+}
+
+int State::gen_clones(Move* dest) {
+    int size = 0;
     uint64_t m = get_clones_bitboard(turn);
 
     while (m) {
         int8_t bit = __builtin_ctzll(m);
         m ^= 1ll << bit;
 
-        MOVES_BUF.push_back({ -1, bit });
+        dest[size] = { -1, bit };
+        size++;
     }
+
+    return size;
 }
 
-void State::get_jumps() {
+int State::gen_jumps(Move* dest) {
+    int size = 0;
+
     for (int8_t i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         if (board[turn] & (1ll << i)) {
-            uint64_t m = JUMPS[i] & empty;
+            uint64_t m = get_jumps_bitboard(i);
 
             while (m) {
                 int8_t bit = __builtin_ctzll(m);
                 m ^= 1ll << bit;
 
-                MOVES_BUF.push_back({ i, bit });
+                dest[size] = { i, bit };
+                size++;
             }
         }
     }
+
+    return size;
 }
 
-void State::sort_moves(int start, int end) {
-    std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [this](Move a, Move b) {
-        if (a.is_clone() && !b.is_clone()) return true;
-        if (!a.is_clone() && b.is_clone()) return false;
-        return std::popcount(get_colonization_zone(a.to)) > 
-            std::popcount(get_colonization_zone(b.to));
-    });
-}
+// void State::sort_moves(int start, int end) {
+//     std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [this](Move a, Move b) {
+//         if (a.is_clone() && !b.is_clone()) return true;
+//         if (!a.is_clone() && b.is_clone()) return false;
+//         return std::popcount(get_colonization_zone(a.to)) > 
+//             std::popcount(get_colonization_zone(b.to));
+//     });
+// }
 
-int State::get_moves() {
-    int start = MOVES_BUF.size();
-    get_clones();
-    get_jumps();
+int State::gen_moves(Move* dest) {
+    int size = 0;
+    size += gen_clones(dest);
+    size += gen_jumps(dest + size);
     // sort_moves(start, MOVES_BUF.size());
 
-    return MOVES_BUF.size();
+    if (size > MAX_MOVES) {
+        std::cerr << "BRO YOU ARE DUMASS AND GENED MORE THAN ENOUGH MOVES\n";
+        exit(-1);
+    }
+
+    return size;
 }
 
 uint64_t State::get_colonization_zone(int pos) {
@@ -349,4 +346,16 @@ void State::make_move(Move move) {
     colonize_zone(move.to);
     turn = !turn;
     hash ^= ZOBRIST_TURN;
+}
+
+bool State::is_move_legal(Move move) {
+    if (move.is_null()) {
+        return false;
+    } else if (move.is_clone()) {
+        uint64_t clones = get_clones_bitboard(turn);
+        return (1ll << move.to) & clones;
+    } else {
+        uint64_t jumps = get_jumps_bitboard(move.from);
+        return (1ll << move.to) & jumps;
+    }
 }

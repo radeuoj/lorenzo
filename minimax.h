@@ -2,8 +2,27 @@
 
 #include "state.h"
 
-void set_start_time();
-void set_time_limit(int ms);
-std::pair<int, Move> start_minimax(State state, int depth, int alpha, int beta);
-bool is_time_out();
-int get_node_count();
+#include <chrono>
+#include <climits>
+
+const int MAX_DEPTH = 64;
+
+struct Minimax {
+    int time_limit_ms = 500;
+    std::chrono::high_resolution_clock::time_point start;
+    bool time_out = false;
+    int node_count = 0;
+
+    Move cached_move = { -1, -1 };
+    Move killer[MAX_DEPTH];
+
+    Minimax(int time_limit_ms);
+
+    int get_time_spent();
+    int get_nps();
+
+    int eval(const State& state);
+    bool try_move(State state, Move move, int& best, int depth, int& alpha, int& beta);
+    int minimax(State state, int depth, int alpha, int beta);
+    std::pair<int, Move> search(State state, int depth, int alpha, int beta);
+};

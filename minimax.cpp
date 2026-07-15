@@ -7,49 +7,27 @@
 #include <stack>
 #include <cmath>
 #include <algorithm>
-#define ff first
-#define MP std::make_pair
 
-int time_limit_ms = 500;
-std::chrono::high_resolution_clock::time_point start;
-bool time_out = false;
-int node_count = 0;
+Minimax::Minimax(int time_limit_ms) {
+    this->time_limit_ms = time_limit_ms;
+    start = std::chrono::high_resolution_clock::now();
 
-Move cached_move = { -1, -1 };
-
-const int MAX_DEPTH = 64;
-Move killers[MAX_DEPTH][2];
-
-bool is_killer(const Move& m, int depth) {
-    if (depth < 0 || depth >= MAX_DEPTH) return false;
-    return killers[depth][0] == m || killers[depth][1] == m;
-}
-
-void store_killer(const Move& m, int depth) {
-    if (depth < 0 || depth >= MAX_DEPTH) return;
-    if (!(killers[depth][0] == m)) {
-        killers[depth][1] = killers[depth][0];
-        killers[depth][0] = m;
+    for (int i = 0; i < MAX_DEPTH; i++) {
+        killer[i] = NULL_MOVE;
     }
 }
 
-void set_start_time() {
-    start = std::chrono::high_resolution_clock::now();
+int Minimax::get_time_spent() {
+    auto now = std::chrono::high_resolution_clock::now();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
 }
 
-void set_time_limit(int ms) {
-    time_limit_ms = ms;
+int Minimax::get_nps() {
+    int ms = get_time_spent();
+    return node_count / ms / 1000;
 }
 
-bool is_time_out() {
-    return time_out;
-}
-
-int get_node_count() {
-    return node_count;
-}
-
-int eval(State state) {
+int Minimax::eval(const State& state) {
     int red = std::popcount(state.board[0]);
     int blue = std::popcount(state.board[1]);
     int empty = std::popcount(state.empty);
@@ -78,14 +56,27 @@ int eval(State state) {
     return score;
 }
 
-int minimax(State state, int depth, int alpha, int beta) {
+bool Minimax::try_move(State state, Move move, int& best, int depth, int& alpha, int& beta) {
+    bool turn = state.turn;
+    state.make_move(move);
+    int score = minimax(state, depth - 1, alpha, beta);
+
+    if (turn == 0) {
+        best = std::max(best, score);
+        alpha = std::max(alpha, score);
+    } else {
+        best = std::min(best, score);
+        beta = std::min(beta, score);
+    }
+
+    return best == score;
+}
+
+int Minimax::minimax(State state, int depth, int alpha, int beta) {
     node_count++;
 
-    if (node_count % 100000 == 0) {
-        auto now = std::chrono::high_resolution_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - ::start).count() > time_limit_ms) {
-            time_out = true;
-        }
+    if (node_count % 100000 == 0 && get_time_spent() > time_limit_ms) {
+        time_out = true;
     }
 
     if (depth == 0) {
@@ -94,42 +85,28 @@ int minimax(State state, int depth, int alpha, int beta) {
 
     int best = state.turn ? INT_MAX : INT_MIN;
 
-    int start = MOVES_BUF.size();
-    int end = state.get_moves();
+    // killer moves
+    if (state.is_move_legal(killer[depth])) {
+        try_move(state, killer[depth], best, depth, alpha, beta);
+    }
 
-    std::stable_partition(
-        MOVES_BUF.begin() + start, MOVES_BUF.begin() + end,
-        [depth](const Move& m) { return is_killer(m, depth); }
-    );
+    Move moves[500];
+    int size = state.gen_moves(moves);
 
-    for (int i = start; i < end; i++) {
-        if (is_time_out()) {
-            break;
-        }
+    for (int i = 0; i < size; i++) {
+        if (time_out) break;
 
-        Move mv = MOVES_BUF[i];
-
-        State new_state = state;
-        new_state.make_move(mv);
-        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
-
-        if (state.turn == 0) {
-            best = std::max(best, score);
-            alpha = std::max(alpha, score);
-        } else {
-            best = std::min(best, score);
-            beta = std::min(beta, score);
-        }
+        Move move = moves[i];
+        try_move(state, move, best, depth, alpha, beta);
 
         if (alpha >= beta) {
-            store_killer(mv, depth);
+            killer[depth] = move;
             break;
         }
     }
 
-    MOVES_BUF.resize(start);
-
-    if (start == end) {
+    // must pass
+    if (size == 0) {
         State s = state;
         s.turn = !s.turn;
         best = minimax(s, depth - 1, alpha, beta);
@@ -138,42 +115,36 @@ int minimax(State state, int depth, int alpha, int beta) {
     return best;
 }
 
-std::pair<int, Move> start_minimax(State state, int depth, int alpha=INT_MIN, int beta=INT_MAX) {
+std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, int beta=INT_MAX) {
     if (depth < 1) {
         exit(-1);
     }
 
     std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, {} };
 
-    int start = MOVES_BUF.size();
-    int end = state.get_moves();
-
-    std::stable_partition(
-        MOVES_BUF.begin() + start, MOVES_BUF.begin() + end,
-        [depth](const Move& m) { return m == cached_move; }
-    );
-
-    for (int i = start; i < end; i++) {
-        if (time_out) break;
-
-        Move mv = MOVES_BUF[i];
-
-        State new_state = state;
-        new_state.make_move(mv);
-        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
-
-        if (state.turn == 0) {
-            if (score > best.ff) best = { score, mv };
-            alpha = std::max(alpha, score);
-        } else {
-            if (score < best.ff) best = { score, mv };
-            beta = std::min(beta, score);
+    // killer moves
+    if (state.is_move_legal(killer[depth])) {
+        if (try_move(state, killer[depth], best.first, depth, alpha, beta)) {
+            best.second = killer[depth];
         }
-
-        if (alpha >= beta) break;
     }
 
-    MOVES_BUF.resize(start);
+    Move moves[500];
+    int size = state.gen_moves(moves);
+
+    for (int i = 0; i < size; i++) {
+        if (time_out) break;
+
+        Move move = moves[i];
+        if (try_move(state, move, best.first, depth, alpha, beta)) {
+            best.second = move;
+        }
+
+        if (alpha >= beta) {
+            killer[depth] = move;
+            break;
+        }
+    }
 
     cached_move = best.second;
     return best;
