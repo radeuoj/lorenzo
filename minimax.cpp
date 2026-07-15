@@ -24,7 +24,7 @@ int Minimax::get_time_spent() {
 
 int Minimax::get_nps() {
     int ms = get_time_spent();
-    return node_count / ms / 1000;
+    return (long long)node_count * 1000 / ms;
 }
 
 int Minimax::eval(const State& state) {
@@ -87,7 +87,18 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
 
     // killer moves
     if (state.is_move_legal(killer[depth])) {
-        try_move(state, killer[depth], best, depth, alpha, beta);
+        Move move = killer[depth];
+        State new_state = state;
+        new_state.make_move(move);
+        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+
+        if (state.turn == 0) {
+            best = std::max(best, score);
+            alpha = std::max(alpha, score);
+        } else {
+            best = std::min(best, score);
+            beta = std::min(beta, score);
+        }
     }
 
     Move moves[500];
@@ -97,7 +108,17 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
         if (time_out) break;
 
         Move move = moves[i];
-        try_move(state, move, best, depth, alpha, beta);
+        State new_state = state;
+        new_state.make_move(move);
+        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+
+        if (state.turn == 0) {
+            best = std::max(best, score);
+            alpha = std::max(alpha, score);
+        } else {
+            best = std::min(best, score);
+            beta = std::min(beta, score);
+        }
 
         if (alpha >= beta) {
             killer[depth] = move;
@@ -124,8 +145,17 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
 
     // killer moves
     if (state.is_move_legal(killer[depth])) {
-        if (try_move(state, killer[depth], best.first, depth, alpha, beta)) {
-            best.second = killer[depth];
+        Move move = killer[depth];
+        State new_state = state;
+        new_state.make_move(move);
+        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+
+        if (state.turn == 0) {
+            if (score > best.first) best = { score, move };
+            alpha = std::max(alpha, score);
+        } else {
+            if (score < best.first) best = { score, move };
+            beta = std::min(beta, score);
         }
     }
 
@@ -136,8 +166,16 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
         if (time_out) break;
 
         Move move = moves[i];
-        if (try_move(state, move, best.first, depth, alpha, beta)) {
-            best.second = move;
+        State new_state = state;
+        new_state.make_move(move);
+        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+
+        if (state.turn == 0) {
+            if (score > best.first) best = { score, move };
+            alpha = std::max(alpha, score);
+        } else {
+            if (score < best.first) best = { score, move };
+            beta = std::min(beta, score);
         }
 
         if (alpha >= beta) {

@@ -40,5 +40,7 @@ int main() {
     }
 
     best.ss.print(std::cout);
-    std::cerr << "nps " << minimax.get_time_spent() << '\n';
+    std::cerr << "nodes " << minimax.node_count << '\n';
+    std::cerr << "nps " << minimax.get_nps() << '\n';
+    std::cerr << "time spent " << minimax.get_time_spent() << '\n';
 }

@@ -356,6 +356,6 @@ bool State::is_move_legal(Move move) {
         return (1ll << move.to) & clones;
     } else {
         uint64_t jumps = get_jumps_bitboard(move.from);
-        return (1ll << move.to) & jumps;
+        return ((1ll << move.from) & board[turn]) && ((1ll << move.to) & jumps);
     }
 }
