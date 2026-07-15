@@ -106,13 +106,52 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         return m == cached_move || m == killers[depth][0] || m == killers[depth][1];
     });
 
+    // int kill_count = 0;
+    // for (int i = 0; i < size; i++) {
+    //     if (moves[i] == cached_move || moves[i] == killers[depth][0] || moves[i] == killers[depth][1]) {
+    //         std::swap(moves[i], moves[kill_count]);
+    //         kill_count++;
+    //     }
+    // }
+
+    // int move_scores[MAX_MOVES];
+    // for (int i = kill_count; i < size; i++) {
+    //     uint64_t zone = state.get_colonization_zone(moves[i].to);
+    //     move_scores[i] = std::popcount(zone);
+    // }
+
+    // std::stable_sort(moves + kill_count, moves + size, [&](const Move& a, const Move& b) {
+    //     int sa = move_scores[&a - moves];
+    //     int sb = move_scores[&b - moves];
+    //     return sa > sb;
+    // });
+
     for (int i = 0; i < size; i++) {
         if (time_out) break;
 
         Move move = moves[i];
         State new_state = state;
         new_state.make_move(move);
-        auto [score, _] = minimax(new_state, depth - 1, alpha, beta);
+
+        int score = minimax(new_state, depth - 1, alpha, beta).first;
+        // late move reduction
+        // int reduction = 0;
+        // if (depth >= 3 && i >= 2) {
+        //     reduction = 1 + (depth > 6 ? 1 : 0) + (i > 8 ? 1 : 0);
+        // }
+        // int new_depth = std::max(depth - 1 - reduction, 0);
+
+        // int score = minimax(new_state, new_depth, alpha, beta).first;
+
+        // if (reduction > 0) {
+        //     bool should_research =
+        //         (state.turn == 0 && score > alpha) ||
+        //         (state.turn == 1 && score < beta);
+
+        //     if (should_research) {
+        //         score = minimax(new_state, depth - 1, alpha, beta).first;
+        //     }
+        // }
 
         if (state.turn == 0) {
             if (score > best.first) best = { score, move };

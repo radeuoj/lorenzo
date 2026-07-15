@@ -32,6 +32,7 @@ int main() {
         int alpha = INT_MIN;
         int beta = INT_MAX;
 
+        // aspiration windows
         if (depth >= 5) {
             alpha = best.first - 50;
             beta = best.first + 50;
@@ -39,7 +40,7 @@ int main() {
 
         while (true) {
             auto move = minimax.minimax(state, depth, alpha, beta);
-            if (minimax.time_out) goto done;
+            if (minimax.time_out) break;
 
             if (move.first <= alpha) {
                 alpha = std::max(alpha - 200, INT_MIN);
@@ -56,12 +57,13 @@ int main() {
             break;
         }
 
+        if (minimax.time_out) break;
+
         if (best.first >= INT_MAX - 2000) detected = 1;
         if (best.first <= INT_MIN + 2000) detected = -1;
 
         if (detected) break;
     }
-    done:
     
     best.second.print(std::cout);
     std::cerr << "kibitz completed depth " << last_depth << '\n';
