@@ -24,4 +24,7 @@ struct TPTable {
     ~TPTable();
     TPRecord get(uint64_t hash);
     void add(uint64_t hash, int score, Move best, uint8_t depth, uint8_t type);
+    
+    void dump(std::ostream& out);
+    void read(std::istream& in);
 };

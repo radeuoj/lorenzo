@@ -1,7 +1,11 @@
-#include <iostream>
 #include "state.h"
 #include "minimax.h"
+
+#include <iostream>
 #include <climits>
+#include <fstream>
+
+const char* TP_TABLE_FILE_NAME = "lorenzo.tp";
 
 int main() {
     State state;

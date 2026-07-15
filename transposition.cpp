@@ -25,3 +25,17 @@ void TPTable::add(uint64_t hash, int score, Move best, uint8_t depth, uint8_t ty
         table[hash % TP_SIZE] = { score, best, depth, type };
     }
 }
+
+void TPTable::dump(std::ostream& out) {
+    for (int i = 0; i < TP_SIZE; i++) {
+        TPRecord& rec = table[i];
+        out << rec.score << ' ' << rec.best.from << ' ' << rec.best.to << ' ' << rec.depth << ' ' << rec.type << '\n'; 
+    }
+}
+
+void TPTable::read(std::istream& in) {
+    for (int i = 0; i < TP_SIZE; i++) {
+        TPRecord& rec = table[i];
+        in >> rec.score >> rec.best.from >> rec.best.to >> rec.depth >> rec.type; 
+    }
+}
