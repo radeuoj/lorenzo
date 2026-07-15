@@ -95,20 +95,20 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
     }
 
     // killer moves
-    if (state.is_move_legal(killer[depth])) {
-        Move move = killer[depth];
-        State new_state = state;
-        new_state.make_move(move);
-        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+    // if (state.is_move_legal(killer[depth])) {
+    //     Move move = killer[depth];
+    //     State new_state = state;
+    //     new_state.make_move(move);
+    //     int score = minimax(std::move(new_state), depth - 1, alpha, beta);
 
-        if (state.turn == 0) {
-            if (score > best.first) best = { score, move };
-            alpha = std::max(alpha, score);
-        } else {
-            if (score < best.first) best = { score, move };
-            beta = std::min(beta, score);
-        }
-    }
+    //     if (state.turn == 0) {
+    //         if (score > best.first) best = { score, move };
+    //         alpha = std::max(alpha, score);
+    //     } else {
+    //         if (score < best.first) best = { score, move };
+    //         beta = std::min(beta, score);
+    //     }
+    // }
 
     Move moves[MAX_MOVES];
     int size = state.gen_moves(moves);
@@ -130,7 +130,7 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
         }
 
         if (alpha >= beta) {
-            killer[depth] = move;
+            // killer[depth] = move;
             break;
         }
     }
@@ -176,20 +176,20 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
     }
 
     // killer moves
-    if (state.is_move_legal(killer[depth])) {
-        Move move = killer[depth];
-        State new_state = state;
-        new_state.make_move(move);
-        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+    // if (state.is_move_legal(killer[depth])) {
+    //     Move move = killer[depth];
+    //     State new_state = state;
+    //     new_state.make_move(move);
+    //     int score = minimax(std::move(new_state), depth - 1, alpha, beta);
 
-        if (state.turn == 0) {
-            if (score > best.first) best = { score, move };
-            alpha = std::max(alpha, score);
-        } else {
-            if (score < best.first) best = { score, move };
-            beta = std::min(beta, score);
-        }
-    }
+    //     if (state.turn == 0) {
+    //         if (score > best.first) best = { score, move };
+    //         alpha = std::max(alpha, score);
+    //     } else {
+    //         if (score < best.first) best = { score, move };
+    //         beta = std::min(beta, score);
+    //     }
+    // }
 
     Move moves[MAX_MOVES];
     int size = state.gen_moves(moves);
@@ -211,7 +211,7 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
         }
 
         if (alpha >= beta) {
-            killer[depth] = move;
+            // killer[depth] = move;
             break;
         }
     }
