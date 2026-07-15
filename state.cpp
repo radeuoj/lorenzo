@@ -227,8 +227,8 @@ void State::read() {
         std::cin >> c;
 
         if (c == '.') empty |= (1ll << i);
-        else if (c == 'x') board[0] |= (1ll << i);
-        else if (c == 'o') board[1] |= (1ll << i);
+        else if (c == 'x') board[0] |= (1ll << i), hash ^= board[0];
+        else if (c == 'o') board[1] |= (1ll << i), hash ^= board[1];
         else std::cerr << "KYS!\n";
     }
 }
@@ -326,7 +326,7 @@ void State::colonize_zone(int pos) {
     board[0] ^= m;
     board[1] ^= m;
 
-    for (int i = m; i; i &= (i - 1)) {
+    for (uint64_t i = m; i; i &= (i - 1)) {
         int sq = __builtin_ctzll(i);
         hash ^= ZOBRIST[!turn][sq] ^ ZOBRIST[turn][sq];
     }

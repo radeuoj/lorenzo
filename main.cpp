@@ -26,7 +26,7 @@ int main() {
     Minimax minimax(time_limit);
 
     std::pair<int,Move> best;
-    for (int depth = 1; depth <= 300; depth++) {
+    for (int depth = 1; depth <= 50; depth++) {
         auto move = minimax.search(state, depth, INT_MIN, INT_MAX);
         
         if (minimax.time_out) break;

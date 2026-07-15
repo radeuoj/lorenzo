@@ -24,6 +24,7 @@ int Minimax::get_time_spent() {
 
 int Minimax::get_nps() {
     int ms = get_time_spent();
+    if (ms == 0) return 0;
     return (long long)node_count * 1000 / ms;
 }
 
@@ -109,7 +110,7 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
         }
     }
 
-    Move moves[500];
+    Move moves[MAX_MOVES];
     int size = state.gen_moves(moves);
 
     for (int i = 0; i < size; i++) {
@@ -190,7 +191,7 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
         }
     }
 
-    Move moves[500];
+    Move moves[MAX_MOVES];
     int size = state.gen_moves(moves);
 
     for (int i = 0; i < size; i++) {

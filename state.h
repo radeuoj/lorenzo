@@ -7,7 +7,7 @@
 #include <iostream>
 
 const int BOARD_SIZE = 7;
-const int MAX_MOVES = 500;
+const int MAX_MOVES = 200;
 
 struct State {
     bool turn = 0;
