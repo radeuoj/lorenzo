@@ -83,7 +83,15 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
         return eval(state);
     }
 
-    int best = state.turn ? INT_MAX : INT_MIN;
+    std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, {} };
+    int orig_alpha = alpha;
+    int orig_beta = beta;
+
+    TPRecord rec = table.get(state.hash);
+    if (state.is_move_legal(rec.best) && rec.is_cutoff(depth, alpha, beta)) {
+        tp_cutoffs++;
+        return rec.score;
+    }
 
     // killer moves
     if (state.is_move_legal(killer[depth])) {
@@ -93,10 +101,10 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
         int score = minimax(std::move(new_state), depth - 1, alpha, beta);
 
         if (state.turn == 0) {
-            best = std::max(best, score);
+            if (score > best.first) best = { score, move };
             alpha = std::max(alpha, score);
         } else {
-            best = std::min(best, score);
+            if (score < best.first) best = { score, move };
             beta = std::min(beta, score);
         }
     }
@@ -113,10 +121,10 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
         int score = minimax(std::move(new_state), depth - 1, alpha, beta);
 
         if (state.turn == 0) {
-            best = std::max(best, score);
+            if (score > best.first) best = { score, move };
             alpha = std::max(alpha, score);
         } else {
-            best = std::min(best, score);
+            if (score < best.first) best = { score, move };
             beta = std::min(beta, score);
         }
 
@@ -130,10 +138,25 @@ int Minimax::minimax(State state, int depth, int alpha, int beta) {
     if (size == 0) {
         State s = state;
         s.turn = !s.turn;
-        best = minimax(s, depth - 1, alpha, beta);
+        best.first = minimax(s, depth - 1, alpha, beta);
     }
 
-    return best;
+    // transpositon
+    if (!time_out) {
+        uint8_t type;
+        if (state.turn == 0) {
+            type = (best.first <= orig_alpha) ? TP_UPPER_BOUND
+                 : (best.first >= orig_beta)  ? TP_LOWER_BOUND
+                 : TP_EXACT;
+        } else {
+            type = (best.first >= orig_beta)  ? TP_LOWER_BOUND
+                 : (best.first <= orig_alpha) ? TP_UPPER_BOUND
+                 : TP_EXACT;
+        }
+        table.add(state.hash, best.first, best.second, (uint8_t)depth, type);
+    }
+
+    return best.first;
 }
 
 std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, int beta=INT_MAX) {
@@ -142,6 +165,14 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
     }
 
     std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, {} };
+    int orig_alpha = alpha;
+    int orig_beta = beta;
+
+    TPRecord rec = table.get(state.hash);
+    if (state.is_move_legal(rec.best) && rec.is_cutoff(depth, alpha, beta)) {
+        tp_cutoffs++;
+        return { rec.score, rec.best };
+    }
 
     // killer moves
     if (state.is_move_legal(killer[depth])) {
@@ -184,6 +215,20 @@ std::pair<int, Move> Minimax::search(State state, int depth, int alpha=INT_MIN, 
         }
     }
 
-    cached_move = best.second;
+    // transpositon
+    if (!time_out) {
+        uint8_t type;
+        if (state.turn == 0) {
+            type = (best.first <= orig_alpha) ? TP_UPPER_BOUND
+                 : (best.first >= orig_beta)  ? TP_LOWER_BOUND
+                 : TP_EXACT;
+        } else {
+            type = (best.first >= orig_beta)  ? TP_LOWER_BOUND
+                 : (best.first <= orig_alpha) ? TP_UPPER_BOUND
+                 : TP_EXACT;
+        }
+        table.add(state.hash, best.first, best.second, (uint8_t)depth, type);
+    }
+
     return best;
 }
