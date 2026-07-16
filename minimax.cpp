@@ -7,16 +7,15 @@
 #include <chrono>
 #include <algorithm>
 
-static const uint64_t CORNERS = 1ll
-    | (1ll << (BOARD_SIZE - 1))
-    | (1ll << (BOARD_SIZE * BOARD_SIZE - 1))
-    | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
-
-static const uint64_t EDGES =
-      0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll
-    | 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll
-    | 0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll
-    | 0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
+static const int PST[49] = {
+    30, 15, 12, 10, 12, 15, 30,
+    15,  2,  5,  5,  5,  2, 15,
+    12,  2,  5,  5,  5,  2, 12,
+    10,  2,  5,  4,  5,  2, 10,
+    12,  2,  5,  5,  5,  2, 12,
+    15,  2,  5,  5,  5,  2, 15,
+    30, 15, 12, 10, 12, 15, 30,
+};
 
 Minimax::Minimax(int time_limit_ms) {
     this->time_limit_ms = time_limit_ms;
@@ -57,31 +56,30 @@ int Minimax::eval(const State& state) {
     if (red == 0 || (empty == 0 && blue > red)) { int s = -INF + red - blue; return state.turn ? -s : s; }
     if (blue == 0 || (empty == 0 && red > blue)) { int s = INF - blue + red; return state.turn ? -s : s; }
 
-    const float MAX_PROGRESS = 45;
+    float score = (red - blue) * 25;
 
-    float progress = MAX_PROGRESS - empty;
-    float material_weight = 2 + 3 * progress / MAX_PROGRESS;
-    float score = (red - blue) * material_weight;
+    {
+        uint64_t r = state.board[0];
+        uint64_t b = state.board[1];
+        float pst_r = 0, pst_b = 0;
+        while (r) { int sq = __builtin_ctzll(r); pst_r += PST[sq]; r &= r - 1; }
+        while (b) { int sq = __builtin_ctzll(b); pst_b += PST[sq]; b &= b - 1; }
+        score += (pst_r - pst_b);
+    }
 
-    float corner_weight = 3 + 5 * progress / MAX_PROGRESS;
-    float red_corners = std::popcount(state.board[0] & CORNERS);
-    float blue_corners = std::popcount(state.board[1] & CORNERS);
-    score += (red_corners - blue_corners) * corner_weight;
+    {
+        float red_mob = std::popcount(state.get_clones_bitboard(0));
+        float blue_mob = std::popcount(state.get_clones_bitboard(1));
+        score += (red_mob - blue_mob) * 0.3;
+    }
 
-    float red_edges = std::popcount(state.board[0] & EDGES);
-    float blue_edges = std::popcount(state.board[1] & EDGES);
-    score += (red_edges - blue_edges) * 2;
-
-    float red_mobility = std::popcount(state.get_clones_bitboard(0));
-    float blue_mobility = std::popcount(state.get_clones_bitboard(1));
-    score += (red_mobility - blue_mobility);
     return state.turn ? -(int)score : (int)score;
 }
 
 std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, int beta) {
     node_count++;
 
-    if (node_count % 100000 == 0 && get_time_spent() > time_limit_ms) {
+    if (node_count % 10000 == 0 && get_time_spent() > time_limit_ms) {
         time_out = true;
     }
 
@@ -98,6 +96,19 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         }
     }
 
+    if (depth >= 4 && !time_out && (alpha + 1 < beta)) {
+        int pieces = 49 - std::popcount(state.empty);
+        if (pieces < 39) {
+            State s = state;
+            s.turn = !s.turn;
+            s.hash ^= ZOBRIST_SIDE;
+            int null_score = -minimax(s, depth - 1 - 2, -beta, -beta + 1).first;
+            if (null_score >= beta) {
+                return { null_score, NULL_MOVE };
+            }
+        }
+    }
+
     int best_score = -INT_MAX;
     Move best_move = NULL_MOVE;
     uint8_t type = TP_UPPER_BOUND;
@@ -105,9 +116,22 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
     Move moves[MAX_MOVES];
     int size = state.gen_moves(moves);
 
-    std::stable_partition(moves, moves + size, [&](const Move& m) {
-        return m == cached_move || m == killers[depth][0] || m == killers[depth][1] || m == tt_move;
-    });
+    // Ensure TT move is at index 0
+    if (tt_move != NULL_MOVE) {
+        for (int i = 0; i < size; i++) {
+            if (moves[i] == tt_move) {
+                std::swap(moves[0], moves[i]);
+                break;
+            }
+        }
+    }
+
+    // Partition remaining for killers and cached
+    if (size > 1) {
+        std::stable_partition(moves + 1, moves + size, [&](const Move& m) {
+            return m == cached_move || m == killers[depth][0] || m == killers[depth][1];
+        });
+    }
 
     for (int i = 0; i < size; i++) {
         if (time_out) break;
@@ -117,7 +141,15 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         new_state.make_move(move);
         tt.prefetch(new_state.hash);
 
-        int score = -minimax(new_state, depth - 1, -beta, -alpha).first;
+        int score;
+        if (i == 0) {
+            score = -minimax(new_state, depth - 1, -beta, -alpha).first;
+        } else {
+            score = -minimax(new_state, depth - 1, -alpha - 1, -alpha).first;
+            if (score > alpha && score < beta) {
+                score = -minimax(new_state, depth - 1, -beta, -alpha).first;
+            }
+        }
 
         if (score >= beta) {
             tt.store(state.hash, score, move, depth, TP_LOWER_BOUND);
