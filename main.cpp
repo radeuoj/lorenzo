@@ -32,6 +32,7 @@ int main() {
         int alpha = -INT_MAX;
         int beta = INT_MAX;
 
+        // aspiration windows
         if (depth >= 5) {
             alpha = best.first - 50;
             beta = best.first + 50;

@@ -1,5 +1,6 @@
 #include "state.h"
 #include "minimax.h"
+#include "zobrist.h"
 
 #include <iostream>
 #include <climits>
@@ -98,14 +99,6 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         }
     }
 
-    // if (depth <= max_depth - depth && std::popcount(state.board[state.turn]) > 5) {
-    //     State s = state;
-    //     s.turn = !s.turn;
-    //     int score = -minimax(s, depth + 3, -beta, -alpha).first;
-
-    //     if (score >= beta) return { score, NULL_MOVE };
-    // }
-
     int best_score = -INT_MAX;
     Move best_move = NULL_MOVE;
     uint8_t type = TP_UPPER_BOUND;
@@ -147,6 +140,7 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
     if (size == 0) {
         State s = state;
         s.turn = !s.turn;
+        s.hash ^= ZOBRIST_SIDE;
         best_score = -minimax(s, depth - 1, -beta, -alpha).first;
     }
 
