@@ -13,7 +13,7 @@ const int TP_SIZE = 1 << TP_BITS;
 const int TP_BUCKET = 3;
 
 struct TPRecord {
-    uint16_t fingerprint;
+    uint32_t fingerprint;
     int16_t score;
     Move best;
     uint8_t depth;

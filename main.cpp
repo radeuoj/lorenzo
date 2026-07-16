@@ -32,30 +32,12 @@ int main() {
         int alpha = INT_MIN;
         int beta = INT_MAX;
 
-        // aspiration windows
-        if (depth >= 5) {
-            alpha = best.first - 50;
-            beta = best.first + 50;
-        }
+        auto move = minimax.minimax(state, depth, alpha, beta);
+        if (minimax.time_out) break;
 
-        while (true) {
-            auto move = minimax.minimax(state, depth, alpha, beta);
-            if (minimax.time_out) break;
-
-            if (move.first <= alpha) {
-                alpha = std::max(alpha - 200, INT_MIN);
-                continue;
-            }
-            if (move.first >= beta) {
-                beta = std::min(beta + 200, INT_MAX);
-                continue;
-            }
-
-            best = move;
-            minimax.cached_move = move.second;
-            last_depth = depth;
-            break;
-        }
+        best = move;
+        minimax.cached_move = move.second;
+        last_depth = depth;
 
         if (minimax.time_out) break;
 
