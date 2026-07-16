@@ -29,21 +29,38 @@ int main() {
     int last_depth = 0;
 
     for (int depth = 1; depth <= 50; depth++) {
-        int alpha = INT_MIN;
+        int alpha = -INT_MAX;
         int beta = INT_MAX;
-        minimax.max_depth = depth;
 
-        auto move = minimax.minimax(state, 0, alpha, beta);
+        if (depth >= 5) {
+            alpha = best.first - 50;
+            beta = best.first + 50;
+        }
+
+        for (;;) {
+            auto move = minimax.minimax(state, depth, alpha, beta);
+            if (minimax.time_out) break;
+            
+            if (move.first <= alpha) {
+                alpha = std::max(alpha - 200, -INT_MAX);
+                continue;
+            }
+
+            if (move.first >= beta) {
+                beta = std::min(beta + 200, INT_MAX);
+                continue;
+            }
+
+            best = move;
+            minimax.cached_move = move.second;
+            last_depth = depth;
+            break;
+        }
+
         if (minimax.time_out) break;
 
-        best = move;
-        minimax.cached_move = move.second;
-        last_depth = depth;
-
-        if (minimax.time_out) break;
-
-        if (best.first >= 28000) detected = 1;
-        if (best.first <= -28000) detected = -1;
+        if (best.first >= INF - 2000) detected = state.turn ? -1 : 1;
+        if (best.first <= -INF + 2000) detected = state.turn ? 1 : -1;
 
         if (detected) break;
     }

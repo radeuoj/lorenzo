@@ -7,13 +7,13 @@
 #include <climits>
 
 const int MAX_DEPTH = 64;
+const int INF = 1e6;
 
 struct Minimax {
     int time_limit_ms = 500;
     std::chrono::high_resolution_clock::time_point start;
     bool time_out = false;
     int node_count = 0;
-    int max_depth = 5;
 
     Move killers[MAX_DEPTH][2];
     Move cached_move;
