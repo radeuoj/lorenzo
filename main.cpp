@@ -3,13 +3,15 @@
 
 #include <iostream>
 #include <climits>
-
+const int OPENING=35;
+const int ENDING=10;
+const float OPENING_COEF=52.67;
+const float MIDDLE_COEF=15.5;
+const float ENDING_COEF=5.1;
 int compute_time_limit(int remaining, int empty) { // best is 20 with 35/45
-    if (empty < BOARD_SIZE * BOARD_SIZE / 4) {
-        return remaining / 10;
-    } else {
-        return remaining / 35;
-    }
+    if(empty>OPENING) return remaining / OPENING_COEF;
+    if(empty<ENDING) return remaining / ENDING_COEF;
+    return remaining / MIDDLE_COEF;
 }
 
 int main() {
