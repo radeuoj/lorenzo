@@ -1,5 +1,6 @@
 #include "transposition.h"
 
+#include <algorithm>
 #include <cstring>
 
 bool TPRecord::is_cutoff(int depth, int alpha, int beta) const {
@@ -48,19 +49,21 @@ const TPRecord* TPTable::get(uint64_t hash) const {
     return nullptr;
 }
 
-void TPTable::store(uint64_t hash, int16_t score, Move best, uint8_t depth, uint8_t type) {
+void TPTable::store(uint64_t hash, int score, Move best, uint8_t depth, uint8_t type) {
+    int16_t clamped = std::clamp(score, -32767, 32767);
+
     int index = get_index(hash);
     uint32_t fp = get_fingerprint(hash);
 
     for (int i = 0; i < TP_BUCKET; i++) {
         TPRecord& rec = table[index][i];
         if (rec.type == 0) {
-            rec = { fp, score, best, depth, type };
+            rec = { fp, clamped, best, depth, type };
             return;
         }
         if (rec.fingerprint == fp) {
             if (depth >= rec.depth || type == TP_EXACT) {
-                rec = { fp, score, best, depth, type };
+                rec = { fp, clamped, best, depth, type };
             }
             return;
         }
@@ -73,6 +76,6 @@ void TPTable::store(uint64_t hash, int16_t score, Move best, uint8_t depth, uint
         }
     }
     if (depth >= table[index][shallowest].depth) {
-        table[index][shallowest] = { fp, score, best, depth, type };
+        table[index][shallowest] = { fp, clamped, best, depth, type };
     }
 }

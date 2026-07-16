@@ -19,6 +19,8 @@ struct Minimax {
     Move cached_move;
     TPTable tt;
 
+    int history[2][50][49] = {{{0}}};
+
     Minimax(int time_limit_ms);
 
     int get_time_spent();
