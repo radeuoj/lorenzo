@@ -29,11 +29,10 @@ int main() {
     int last_depth = 0;
 
     for (int depth = 1; depth <= 50; depth++) {
-        int alpha = INT_MIN;
+        int alpha = -INT_MAX;
         int beta = INT_MAX;
-        minimax.max_depth = depth;
 
-        auto move = minimax.minimax(state, 0, alpha, beta);
+        auto move = minimax.minimax(state, depth, alpha, beta);
         if (minimax.time_out) break;
 
         best = move;
@@ -42,8 +41,8 @@ int main() {
 
         if (minimax.time_out) break;
 
-        if (best.first >= 28000) detected = 1;
-        if (best.first <= -28000) detected = -1;
+        if (best.first >= 28000) detected = state.turn ? -1 : 1;
+        if (best.first <= -28000) detected = state.turn ? 1 : -1;
 
         if (detected) break;
     }

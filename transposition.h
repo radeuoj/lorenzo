@@ -29,6 +29,6 @@ struct TPTable {
     ~TPTable();
     void clear();
     void prefetch(uint64_t hash) const;
-    const TPRecord* probe(uint64_t hash) const;
+    const TPRecord* get(uint64_t hash) const;
     void store(uint64_t hash, int16_t score, Move best, uint8_t depth, uint8_t type);
 };

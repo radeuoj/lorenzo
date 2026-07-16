@@ -13,7 +13,6 @@ struct Minimax {
     std::chrono::high_resolution_clock::time_point start;
     bool time_out = false;
     int node_count = 0;
-    int max_depth = 5;
 
     Move killers[MAX_DEPTH][2];
     Move cached_move;
