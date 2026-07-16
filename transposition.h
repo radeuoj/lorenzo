@@ -8,7 +8,7 @@ const uint8_t TP_EXACT = 1;
 const uint8_t TP_LOWER_BOUND = 2;
 const uint8_t TP_UPPER_BOUND = 3;
 
-const int TP_BITS = 23;
+const int TP_BITS = 24;
 const int TP_SIZE = 1 << TP_BITS;
 const int TP_BUCKET = 3;
 

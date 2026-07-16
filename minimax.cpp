@@ -70,7 +70,7 @@ int Minimax::eval(const State& state) {
     {
         float red_mob = std::popcount(state.get_clones_bitboard(0));
         float blue_mob = std::popcount(state.get_clones_bitboard(1));
-        score += (red_mob - blue_mob) * 0.3;
+        score += (red_mob - blue_mob) * 0.5;
     }
 
     return state.turn ? -(int)score : (int)score;
@@ -140,6 +140,12 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         State new_state = state;
         new_state.make_move(move);
         tt.prefetch(new_state.hash);
+
+        // Futility pruning: at shallow depths, skip losing moves
+        if (depth <= 2 && i > 0 && alpha > -INF + 1000) {
+            int futil_score = -eval(new_state) + depth * 50;
+            if (futil_score < alpha) continue;
+        }
 
         int score;
         if (i == 0) {
