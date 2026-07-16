@@ -7,6 +7,7 @@
 #include <climits>
 
 const int MAX_DEPTH = 64;
+const int INF = 1e6;
 
 struct Minimax {
     int time_limit_ms = 500;

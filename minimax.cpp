@@ -53,8 +53,8 @@ int Minimax::eval(const State& state) {
     int blue = std::popcount(state.board[1]);
     int empty = std::popcount(state.empty);
 
-    if (red == 0 || (empty == 0 && blue > red)) { int s = -30000 + red - blue; return state.turn ? -s : s; }
-    if (blue == 0 || (empty == 0 && red > blue)) { int s = 30000 - blue + red; return state.turn ? -s : s; }
+    if (red == 0 || (empty == 0 && blue > red)) { int s = -INF + red - blue; return state.turn ? -s : s; }
+    if (blue == 0 || (empty == 0 && red > blue)) { int s = INF - blue + red; return state.turn ? -s : s; }
 
     const float MAX_PROGRESS = 45;
 
