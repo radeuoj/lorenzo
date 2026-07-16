@@ -1,57 +1,13 @@
 #include "state.h"
+#include "zobrist.h"
 
 #include <iostream>
 #include <algorithm>
 
-void print_square(int pos, std::ostream& out) {
-    char col = pos % BOARD_SIZE + 'a';
-    int line = pos / BOARD_SIZE + 1;
-    out << col << line;
-}
-
-bool Move::operator==(const Move& other) const {
-    return from == other.from && to == other.to;
-} 
-
-bool Move::is_clone() {
-    return from == -1;
-}
-
-void Move::print(std::ostream& out) {
-    if (is_clone()) {
-        print_square(to, out);
-    } else {
-        print_square(from, out);
-        out << '-';
-        print_square(to, out);
-    }
-}
-
-void State::read() {
-    std::cin >> turn;
-
-    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
-        char c;
-        std::cin >> c;
-
-        if (c == '.') empty |= (1ll << i);
-        else if (c == 'x') board[0] |= (1ll << i);
-        else if (c == 'o') board[1] |= (1ll << i);
-        else std::cerr << "KYS!\n";
-    }
-}
-
-void State::print(std::ostream& out) {
-    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
-        if (board[0] & (1ll << i)) out << 'x';
-        else if (board[1] & (1ll << i)) out << 'o';
-        else out << '.';
-
-        if (i % 7 == 6) out << '\n';
-    }
-}
-
-std::vector<Move> MOVES_BUF;
+const uint64_t LEFT_COL =   0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll;
+const uint64_t RIGHT_COL =  0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
+const uint64_t TOP_ROW =    0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll;
+const uint64_t BOTTOM_ROW = 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll;
 
 const uint64_t JUMPS[BOARD_SIZE * BOARD_SIZE] = {
     0b0000000000000000000000000000000011100001000000100,
@@ -157,7 +113,34 @@ const uint64_t COLONIZATIONS[BOARD_SIZE * BOARD_SIZE] = {
     0b0100000110000000000000000000000000000000000000000,
 };
 
-uint64_t State::get_clones_bitboard(int side) {
+void State::read() {
+    std::cin >> turn;
+    hash = 0;
+
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        char c;
+        std::cin >> c;
+
+        if (c == '.') empty |= (1ll << i);
+        else if (c == 'x') { board[0] |= (1ll << i); hash ^= ZOBRIST[0][i]; }
+        else if (c == 'o') { board[1] |= (1ll << i); hash ^= ZOBRIST[1][i]; }
+        else std::cerr << "KYS!\n";
+    }
+
+    if (turn) hash ^= ZOBRIST_SIDE;
+}
+
+void State::print(std::ostream& out) {
+    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+        if (board[0] & (1ll << i)) out << 'x';
+        else if (board[1] & (1ll << i)) out << 'o';
+        else out << '.';
+
+        if (i % 7 == 6) out << '\n';
+    }
+}
+
+uint64_t State::get_clones_bitboard(int side) const {
     uint64_t m = board[side];
     m |= (m & ~LEFT_COL) >> 1;
     m |= (m & ~RIGHT_COL) << 1;
@@ -168,51 +151,59 @@ uint64_t State::get_clones_bitboard(int side) {
     return m;
 }
 
-void State::get_clones() {
+uint64_t State::get_jumps_bitboard(int from) const {
+    return JUMPS[from] & empty;
+}
+
+int State::gen_clones(Move* dest) const {
+    int size = 0;
     uint64_t m = get_clones_bitboard(turn);
 
     while (m) {
-        int bit = __builtin_ctzll(m);
+        int8_t bit = __builtin_ctzll(m);
         m ^= 1ll << bit;
 
-        MOVES_BUF.push_back({ -1, bit });
+        dest[size] = { -1, bit };
+        size++;
     }
+
+    return size;
 }
 
-void State::get_jumps() {
-    for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
+int State::gen_jumps(Move* dest) const {
+    int size = 0;
+
+    for (int8_t i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         if (board[turn] & (1ll << i)) {
-            uint64_t m = JUMPS[i] & empty;
+            uint64_t m = get_jumps_bitboard(i);
 
             while (m) {
-                int bit = __builtin_ctzll(m);
+                int8_t bit = __builtin_ctzll(m);
                 m ^= 1ll << bit;
 
-                MOVES_BUF.push_back({ i, bit });
+                dest[size] = { i, bit };
+                size++;
             }
         }
     }
+
+    return size;
 }
 
-void State::sort_moves(int start, int end) {
-    std::sort(MOVES_BUF.begin() + start, MOVES_BUF.begin() + end, [this](Move a, Move b) {
-        if (a.is_clone() && !b.is_clone()) return true;
-        if (!a.is_clone() && b.is_clone()) return false;
-        return std::popcount(get_colonization_zone(a.to)) > 
-            std::popcount(get_colonization_zone(b.to));
-    });
+int State::gen_moves(Move* dest) const {
+    int size = 0;
+    size += gen_clones(dest);
+    size += gen_jumps(dest + size);
+
+    if (size > MAX_MOVES) {
+        std::cerr << "BRO YOU ARE DUMASS AND GENED MORE THAN ENOUGH MOVES\n";
+        exit(-1);
+    }
+
+    return size;
 }
 
-int State::get_moves() {
-    int start = MOVES_BUF.size();
-    get_clones();
-    get_jumps();
-    // sort_moves(start, MOVES_BUF.size());
-
-    return MOVES_BUF.size();
-}
-
-uint64_t State::get_colonization_zone(int pos) {
+uint64_t State::get_colonization_zone(int pos) const {
     return COLONIZATIONS[pos] & board[!turn];
 }
 
@@ -221,17 +212,38 @@ void State::colonize_zone(int pos) {
 
     board[0] ^= m;
     board[1] ^= m;
+
+    while (m) {
+        int sq = __builtin_ctzll(m);
+        m ^= 1ll << sq;
+        hash ^= ZOBRIST[!turn][sq] ^ ZOBRIST[turn][sq];
+    }
 }
 
 void State::make_move(Move move) {
+    hash ^= ZOBRIST[turn][move.to];
     board[turn] ^= (1ll << move.to);
     empty ^= (1ll << move.to);
 
     if (!move.is_clone()) {
+        hash ^= ZOBRIST[turn][move.from];
         board[turn] ^= (1ll << move.from);
         empty ^= (1ll << move.from);
     }
 
     colonize_zone(move.to);
+    hash ^= ZOBRIST_SIDE;
     turn = !turn;
+}
+
+bool State::is_move_legal(Move move) const {
+    if (move.is_null()) {
+        return false;
+    } else if (move.is_clone()) {
+        uint64_t clones = get_clones_bitboard(turn);
+        return (1ll << move.to) & clones;
+    } else {
+        uint64_t jumps = get_jumps_bitboard(move.from);
+        return ((1ll << move.from) & board[turn]) && ((1ll << move.to) & jumps);
+    }
 }

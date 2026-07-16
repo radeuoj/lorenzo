@@ -4,28 +4,32 @@
 #include <iostream>
 #include <climits>
 #include <chrono>
-#include <stack>
-#include <cmath>
 #include <algorithm>
-#define ff first
-#define MP std::make_pair
 
-int time_limit_ms = 500;
-std::chrono::high_resolution_clock::time_point start;
-bool time_out = false;
-int node_count = 0;
+static const uint64_t CORNERS = 1ll
+    | (1ll << (BOARD_SIZE - 1))
+    | (1ll << (BOARD_SIZE * BOARD_SIZE - 1))
+    | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
 
-Move cached_move = { -1, -1 };
+static const uint64_t EDGES =
+      0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll
+    | 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll
+    | 0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll
+    | 0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
 
-const int MAX_DEPTH = 64;
-Move killers[MAX_DEPTH][2];
+Minimax::Minimax(int time_limit_ms) {
+    this->time_limit_ms = time_limit_ms;
+    start = std::chrono::high_resolution_clock::now();
+    cached_move = NULL_MOVE;
+    tt.clear();
 
-bool is_killer(const Move& m, int depth) {
-    if (depth < 0 || depth >= MAX_DEPTH) return false;
-    return killers[depth][0] == m || killers[depth][1] == m;
+    for (int i = 0; i < MAX_DEPTH; i++) {
+        killers[i][0] = NULL_MOVE;
+        killers[i][1] = NULL_MOVE;
+    }
 }
 
-void store_killer(const Move& m, int depth) {
+void Minimax::store_killer(const Move& m, int depth) {
     if (depth < 0 || depth >= MAX_DEPTH) return;
     if (!(killers[depth][0] == m)) {
         killers[depth][1] = killers[depth][0];
@@ -33,148 +37,130 @@ void store_killer(const Move& m, int depth) {
     }
 }
 
-void set_start_time() {
-    start = std::chrono::high_resolution_clock::now();
+int Minimax::get_time_spent() {
+    auto now = std::chrono::high_resolution_clock::now();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(now - start).count();
 }
 
-void set_time_limit(int ms) {
-    time_limit_ms = ms;
+int Minimax::get_nps() {
+    int ms = get_time_spent();
+    if (ms == 0) return 0;
+    return (long long)node_count * 1000 / ms;
 }
 
-bool is_time_out() {
-    return time_out;
-}
-
-int get_node_count() {
-    return node_count;
-}
-
-int eval(State state) {
+int Minimax::eval(const State& state) {
     int red = std::popcount(state.board[0]);
     int blue = std::popcount(state.board[1]);
     int empty = std::popcount(state.empty);
 
-    if (red == 0 || (empty == 0 && blue > red)) return INT_MIN + 1000 + red - blue;
-    if (blue == 0 || (empty == 0 && red > blue)) return INT_MAX - 1000 - blue + red;
+    if (red == 0 || (empty == 0 && blue > red)) return -30000 + red - blue;
+    if (blue == 0 || (empty == 0 && red > blue)) return 30000 - blue + red;
 
-    // return red - blue;
+    const float MAX_PROGRESS = 45;
 
-    int material_weight = (empty < BOARD_SIZE * BOARD_SIZE / 3) ? 5 : 1;
-    int score = (red - blue) * material_weight;
+    float progress = MAX_PROGRESS - empty;
+    float material_weight = 2 + 3 * progress / MAX_PROGRESS;
+    float score = (red - blue) * material_weight;
 
-    const uint64_t CORNERS = 1ll 
-        | (1ll << (BOARD_SIZE - 1)) 
-        | (1ll << (BOARD_SIZE * BOARD_SIZE - 1)) 
-        | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
+    float corner_weight = 3 + 5 * progress / MAX_PROGRESS;
+    float red_corners = std::popcount(state.board[0] & CORNERS);
+    float blue_corners = std::popcount(state.board[1] & CORNERS);
+    score += (red_corners - blue_corners) * corner_weight;
 
-    int red_corners = std::popcount(state.board[0] & CORNERS);
-    int blue_corners = std::popcount(state.board[1] & CORNERS);
-    score += (red_corners - blue_corners) * 5;
+    float red_edges = std::popcount(state.board[0] & EDGES);
+    float blue_edges = std::popcount(state.board[1] & EDGES);
+    score += (red_edges - blue_edges) * 2;
 
-    // int red_mobility = std::popcount(state.get_clones_bitboard(0));
-    // int blue_mobility = std::popcount(state.get_clones_bitboard(1));
-    // score += (red_mobility - blue_mobility) * 5;
+    float red_mobility = std::popcount(state.get_clones_bitboard(0));
+    float blue_mobility = std::popcount(state.get_clones_bitboard(1));
+    score += (red_mobility - blue_mobility);
 
     return score;
 }
 
-int minimax(State state, int depth, int alpha, int beta) {
+std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, int beta) {
     node_count++;
 
-    if (node_count % 100000 == 0) {
-        auto now = std::chrono::high_resolution_clock::now();
-        if (std::chrono::duration_cast<std::chrono::milliseconds>(now - ::start).count() > time_limit_ms) {
-            time_out = true;
+    if (node_count % 100000 == 0 && get_time_spent() > time_limit_ms) {
+        time_out = true;
+    }
+
+    if (depth >= max_depth) {
+        return { eval(state), NULL_MOVE };
+    }
+
+    const TPRecord* rec = tt.probe(state.hash);
+    Move tt_move = NULL_MOVE;
+    if (rec) {
+        tt_move = rec->best;
+        if (rec->is_cutoff(depth, alpha, beta)) {
+            return { rec->score, rec->best };
         }
     }
 
-    if (depth == 0) {
-        return eval(state);
-    }
-
-    int best = state.turn ? INT_MAX : INT_MIN;
-
-    int start = MOVES_BUF.size();
-    int end = state.get_moves();
-
-    std::stable_partition(
-        MOVES_BUF.begin() + start, MOVES_BUF.begin() + end,
-        [depth](const Move& m) { return is_killer(m, depth); }
-    );
-
-    for (int i = start; i < end; i++) {
-        if (is_time_out()) {
-            break;
-        }
-
-        Move mv = MOVES_BUF[i];
-
-        State new_state = state;
-        new_state.make_move(mv);
-        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
-
-        if (state.turn == 0) {
-            best = std::max(best, score);
-            alpha = std::max(alpha, score);
-        } else {
-            best = std::min(best, score);
-            beta = std::min(beta, score);
-        }
-
-        if (alpha >= beta) {
-            store_killer(mv, depth);
-            break;
-        }
-    }
-
-    MOVES_BUF.resize(start);
-
-    if (start == end) {
+    if (depth <= max_depth - depth && std::popcount(state.board[state.turn]) > 5) {
         State s = state;
         s.turn = !s.turn;
-        best = minimax(s, depth - 1, alpha, beta);
+        auto [score, _] = minimax(s, depth + 3, alpha, beta);
+
+        if (state.turn == 0 && score >= beta) return { score, NULL_MOVE };
+        else if (state.turn == 1 && score <= alpha) return { score, NULL_MOVE };
     }
 
-    return best;
-}
+    std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, NULL_MOVE };
+    uint8_t type = (state.turn == 0) ? TP_UPPER_BOUND : TP_LOWER_BOUND;
 
-std::pair<int, Move> start_minimax(State state, int depth, int alpha=INT_MIN, int beta=INT_MAX) {
-    if (depth < 1) {
-        exit(-1);
-    }
+    Move moves[MAX_MOVES];
+    int size = state.gen_moves(moves);
 
-    std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, {} };
+    std::stable_partition(moves, moves + size, [&](const Move& m) {
+        return m == cached_move || m == killers[depth][0] || m == killers[depth][1] || m == tt_move;
+    });
 
-    int start = MOVES_BUF.size();
-    int end = state.get_moves();
-
-    std::stable_partition(
-        MOVES_BUF.begin() + start, MOVES_BUF.begin() + end,
-        [depth](const Move& m) { return m == cached_move; }
-    );
-
-    for (int i = start; i < end; i++) {
+    for (int i = 0; i < size; i++) {
         if (time_out) break;
 
-        Move mv = MOVES_BUF[i];
-
+        Move move = moves[i];
         State new_state = state;
-        new_state.make_move(mv);
-        int score = minimax(std::move(new_state), depth - 1, alpha, beta);
+        new_state.make_move(move);
+        tt.prefetch(new_state.hash);
+
+        int score = minimax(new_state, depth + 1, alpha, beta).first;
 
         if (state.turn == 0) {
-            if (score > best.ff) best = { score, mv };
-            alpha = std::max(alpha, score);
+            if (score >= beta) {
+                tt.store(state.hash, score, move, depth, TP_LOWER_BOUND);
+                store_killer(move, depth);
+                return { score, move };
+            }
+            if (score > alpha) {
+                type = TP_EXACT;
+                alpha = score;
+            }
+            if (score > best.first) best = { score, move };
         } else {
-            if (score < best.ff) best = { score, mv };
-            beta = std::min(beta, score);
+            if (score <= alpha) {
+                tt.store(state.hash, score, move, depth, TP_UPPER_BOUND);
+                store_killer(move, depth);
+                return { score, move };
+            }
+            if (score < beta) {
+                type = TP_EXACT;
+                beta = score;
+            }
+            if (score < best.first) best = { score, move };
         }
-
-        if (alpha >= beta) break;
     }
 
-    MOVES_BUF.resize(start);
+    if (size == 0) {
+        State s = state;
+        s.turn = !s.turn;
+        best.first = minimax(s, depth + 1, alpha, beta).first;
+    }
 
-    cached_move = best.second;
+    if (!time_out && size > 0) {
+        tt.store(state.hash, best.first, best.second, depth, type);
+    }
+
     return best;
 }

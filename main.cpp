@@ -1,54 +1,63 @@
-#include <iostream>
 #include "state.h"
 #include "minimax.h"
-#include <climits>
-#include <chrono>
-#include <thread>
 
-#define ss second
+#include <iostream>
+#include <climits>
+
+int compute_time_limit(int remaining, int empty) { // best is 20 with 35/45
+    if (empty < BOARD_SIZE * BOARD_SIZE / 4) {
+        return remaining / 10;
+    } else {
+        return remaining / 35;
+    }
+}
 
 int main() {
-    auto start = std::chrono::high_resolution_clock::now();
-    set_start_time();
-
     State state;
     state.read();
 
     int time_red, time_blue;
     std::cin >> time_red >> time_blue;
-    int time = state.turn ? time_blue : time_red;
-    // std::cerr << time << '\n';
+    int remaining = state.turn ? time_blue : time_red;
 
-    int empty_squares = std::popcount(state.empty);
-    if (10 <= empty_squares && empty_squares <= 35) {
-        set_time_limit(1300);
-    } else if (time >= 3000) {
-        set_time_limit(1000);
-    } else {
-        set_time_limit(100);
-    }
+    int time_limit = compute_time_limit(remaining, std::popcount(state.empty));
+    
+    Minimax minimax(time_limit);
 
-    std::pair<int,Move> best;
-    for (int depth = 1;; depth++) {
-        auto move = start_minimax(state, depth, INT_MIN, INT_MAX);
-        
-        if (is_time_out()) break;
+    std::pair<int, Move> best;
+    int detected = 0;
+    int last_depth = 0;
+
+    for (int depth = 1; depth <= 50; depth++) {
+        int alpha = INT_MIN;
+        int beta = INT_MAX;
+        minimax.max_depth = depth;
+
+        auto move = minimax.minimax(state, 0, alpha, beta);
+        if (minimax.time_out) break;
 
         best = move;
-        std::cerr << "completed depth " << depth << '\n';
+        minimax.cached_move = move.second;
+        last_depth = depth;
+
+        if (minimax.time_out) break;
+
+        if (best.first >= 28000) detected = 1;
+        if (best.first <= -28000) detected = -1;
+
+        if (detected) break;
+    }
+    
+    best.second.print(std::cout);
+    std::cerr << "kibitz completed depth " << last_depth << '\n';
+    std::cerr << "kibitz score " << best.first << '\n';
+    std::cerr << "kibitz nps " << minimax.get_nps() << '\n';
+    std::cerr << "kibitz time spent " << minimax.get_time_spent() << '\n';
+
+    if (detected) {
+        if (detected == 1) std::cerr << "detected RED win\n";
+        if (detected == -1) std::cerr << "detected BLUE win\n";
     }
 
-    best.ss.print(std::cout);
-
-    auto now = std::chrono::high_resolution_clock::now();
-    float duration = (float)std::chrono::duration_cast<std::chrono::nanoseconds>(now - start).count() / 1'000'000'000;
-    std::cerr << "NODE COUNT: " << get_node_count() << '\n';
-    std::cerr << "NPS: " << (int)((float)get_node_count() / duration) << '\n';
-    std::cerr << "DURATION: " << duration << "s\n";
-
-    // for (Move m : state.get_moves()) {
-    //     int colo = __builtin_popcountll(state.get_colonization_zone(m.to));
-    //     m.print(std::cerr);
-    //     std::cerr << '\t' << colo << '\n';
-    // }
+    exit(0);
 }

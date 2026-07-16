@@ -1,2 +1,8 @@
 *.o
 /lorenzo
+/flamegraph.svg
+/perf.data
+/perf.data.old
+/tournament.sh
+/input.txt
+/lorenzo.tp

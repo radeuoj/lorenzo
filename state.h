@@ -1,45 +1,31 @@
 #pragma once
 
+#include "move.h"
+
 #include <cstdint>
-#include <vector>
 #include <iostream>
 
 const int BOARD_SIZE = 7;
-const int RED = 0;
-const int BLUE = 1;
-
-void print_square(int pos);
-
-struct Move {
-    int from, to;
-
-    bool operator==(const Move& other) const;
-
-    bool is_clone();
-    void print(std::ostream& out);
-};
+const int MAX_MOVES = 200;
 
 struct State {
     bool turn = 0;
     uint64_t board[2] = { 0, 0 };
     uint64_t empty = 0;
-
+    uint64_t hash = 0;
     void read();
     void print(std::ostream& out);
-    uint64_t get_clones_bitboard(int side);
-    void get_clones();
-    void get_jumps();
-    void sort_moves(int start, int end);
-    int get_moves();
 
-    uint64_t get_colonization_zone(int pos);
+    uint64_t get_clones_bitboard(int side) const;
+    uint64_t get_jumps_bitboard(int from) const;
+
+    int gen_clones(Move* dest) const;
+    int gen_jumps(Move* dest) const;
+    int gen_moves(Move* dest) const;
+
+    uint64_t get_colonization_zone(int pos) const;
     void colonize_zone(int pos);
     void make_move(Move move);
+    bool is_move_legal(Move move) const;
 };
 
-extern std::vector<Move> MOVES_BUF;
-
-const uint64_t LEFT_COL =   0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll;
-const uint64_t RIGHT_COL =  0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
-const uint64_t TOP_ROW =    0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll;
-const uint64_t BOTTOM_ROW = 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll;
