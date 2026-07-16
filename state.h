@@ -8,11 +8,22 @@
 const int BOARD_SIZE = 7;
 const int MAX_MOVES = 200;
 
+const int PST[49] = {
+     30, 15, 12, 10, 12, 15, 30,
+     15,  2,  5,  5,  5,  2, 15,
+     12,  2,  5,  5,  5,  2, 12,
+     10,  2,  5,  4,  5,  2, 10,
+     12,  2,  5,  5,  5,  2, 12,
+     15,  2,  2,  2,  2,  2, 15,
+     30, 15, 12, 10, 12, 15, 30,
+};
+
 struct State {
     bool turn = 0;
     uint64_t board[2] = { 0, 0 };
     uint64_t empty = 0;
     uint64_t hash = 0;
+    int pst_diff = 0;
     void read();
     void print(std::ostream& out);
 

@@ -116,14 +116,15 @@ const uint64_t COLONIZATIONS[BOARD_SIZE * BOARD_SIZE] = {
 void State::read() {
     std::cin >> turn;
     hash = 0;
+    pst_diff = 0;
 
     for (int i = 0; i < BOARD_SIZE * BOARD_SIZE; i++) {
         char c;
         std::cin >> c;
 
         if (c == '.') empty |= (1ll << i);
-        else if (c == 'x') { board[0] |= (1ll << i); hash ^= ZOBRIST[0][i]; }
-        else if (c == 'o') { board[1] |= (1ll << i); hash ^= ZOBRIST[1][i]; }
+        else if (c == 'x') { board[0] |= (1ll << i); hash ^= ZOBRIST[0][i]; pst_diff += PST[i]; }
+        else if (c == 'o') { board[1] |= (1ll << i); hash ^= ZOBRIST[1][i]; pst_diff -= PST[i]; }
         else std::cerr << "KYS!\n";
     }
 
@@ -221,17 +222,31 @@ void State::colonize_zone(int pos) {
 }
 
 void State::make_move(Move move) {
+    int sign = 1 - 2 * turn;
+
     hash ^= ZOBRIST[turn][move.to];
     board[turn] ^= (1ll << move.to);
     empty ^= (1ll << move.to);
+    pst_diff += sign * PST[move.to];
 
     if (!move.is_clone()) {
         hash ^= ZOBRIST[turn][move.from];
         board[turn] ^= (1ll << move.from);
         empty ^= (1ll << move.from);
+        pst_diff -= sign * PST[move.from];
     }
 
-    colonize_zone(move.to);
+    uint64_t m = get_colonization_zone(move.to);
+    board[0] ^= m;
+    board[1] ^= m;
+
+    while (m) {
+        int sq = __builtin_ctzll(m);
+        m ^= 1ll << sq;
+        hash ^= ZOBRIST[!turn][sq] ^ ZOBRIST[turn][sq];
+        pst_diff += 2 * sign * PST[sq];
+    }
+
     hash ^= ZOBRIST_SIDE;
     turn = !turn;
 }

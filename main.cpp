@@ -4,12 +4,10 @@
 #include <iostream>
 #include <climits>
 
-int compute_time_limit(int remaining, int empty) { // best is 20 with 35/45
-    if (empty < BOARD_SIZE * BOARD_SIZE / 4) {
-        return remaining / 10;
-    } else {
-        return remaining / 35;
-    }
+int compute_time_limit(int remaining, int empty) {
+    int moves_left = std::max(empty * 2 / 3, 1);
+    int budget = remaining * 4 / 5;
+    return budget / moves_left;
 }
 
 int main() {

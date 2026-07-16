@@ -7,16 +7,24 @@
 #include <chrono>
 #include <algorithm>
 
-static const uint64_t CORNERS = 1ll
-    | (1ll << (BOARD_SIZE - 1))
-    | (1ll << (BOARD_SIZE * BOARD_SIZE - 1))
-    | (1ll << (BOARD_SIZE * BOARD_SIZE - BOARD_SIZE));
+static const uint64_t LEFT_COL = 0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll;
+static const uint64_t RIGHT_COL = 0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
+static const uint64_t TOP_ROW = 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll;
+static const uint64_t BOTTOM_ROW = 0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll;
 
-static const uint64_t EDGES =
-      0b0000000'0000000'0000000'0000000'0000000'0000000'1111111ll
-    | 0b1111111'0000000'0000000'0000000'0000000'0000000'0000000ll
-    | 0b0000001'0000001'0000001'0000001'0000001'0000001'0000001ll
-    | 0b1000000'1000000'1000000'1000000'1000000'1000000'1000000ll;
+static inline uint64_t get_neighbors(uint64_t bb) {
+    uint64_t cardinal = 0;
+    cardinal |= (bb & ~LEFT_COL) >> 1;
+    cardinal |= (bb & ~RIGHT_COL) << 1;
+    cardinal |= (bb & ~TOP_ROW) >> BOARD_SIZE;
+    cardinal |= (bb & ~BOTTOM_ROW) << BOARD_SIZE;
+    uint64_t diagonal = 0;
+    diagonal |= (bb & ~LEFT_COL & ~TOP_ROW) >> (BOARD_SIZE + 1);
+    diagonal |= (bb & ~RIGHT_COL & ~TOP_ROW) >> (BOARD_SIZE - 1);
+    diagonal |= (bb & ~LEFT_COL & ~BOTTOM_ROW) << (BOARD_SIZE - 1);
+    diagonal |= (bb & ~RIGHT_COL & ~BOTTOM_ROW) << (BOARD_SIZE + 1);
+    return cardinal | diagonal;
+}
 
 Minimax::Minimax(int time_limit_ms) {
     this->time_limit_ms = time_limit_ms;
@@ -57,32 +65,15 @@ int Minimax::eval(const State& state) {
     if (red == 0 || (empty == 0 && blue > red)) { int s = -INF + red - blue; return state.turn ? -s : s; }
     if (blue == 0 || (empty == 0 && red > blue)) { int s = INF - blue + red; return state.turn ? -s : s; }
 
-    const float MAX_PROGRESS = 45;
+    int score = (red - blue) * 25 + state.pst_diff;
 
-    float progress = MAX_PROGRESS - empty;
-    float material_weight = 2 + 3 * progress / MAX_PROGRESS;
-    float score = (red - blue) * material_weight;
-
-    float corner_weight = 3 + 5 * progress / MAX_PROGRESS;
-    float red_corners = std::popcount(state.board[0] & CORNERS);
-    float blue_corners = std::popcount(state.board[1] & CORNERS);
-    score += (red_corners - blue_corners) * corner_weight;
-
-    float red_edges = std::popcount(state.board[0] & EDGES);
-    float blue_edges = std::popcount(state.board[1] & EDGES);
-    score += (red_edges - blue_edges) * 2;
-
-    float red_mobility = std::popcount(state.get_clones_bitboard(0));
-    float blue_mobility = std::popcount(state.get_clones_bitboard(1));
-    score += (red_mobility - blue_mobility);
-
-    return state.turn ? -(int)score : (int)score;
+    return state.turn ? -score : score;
 }
 
 std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, int beta) {
     node_count++;
 
-    if (node_count % 100000 == 0 && get_time_spent() > time_limit_ms) {
+    if (node_count % 10000 == 0 && get_time_spent() > time_limit_ms) {
         time_out = true;
     }
 
@@ -99,6 +90,18 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         }
     }
 
+    // null move pruning
+    if (depth >= 4 && std::popcount(state.empty) >= 10 && beta < INF - MAX_DEPTH
+        && std::popcount(state.board[state.turn]) >= 3) {
+        State s = state;
+        s.turn = !s.turn;
+        s.hash ^= ZOBRIST_SIDE;
+        int score = -minimax(s, depth - 1 - 3, -beta, -beta + 1).first;
+        if (score >= beta) {
+            return { score, NULL_MOVE };
+        }
+    }
+
     int best_score = -INT_MAX;
     Move best_move = NULL_MOVE;
     uint8_t type = TP_UPPER_BOUND;
@@ -106,9 +109,28 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
     Move moves[MAX_MOVES];
     int size = state.gen_moves(moves);
 
-    std::stable_partition(moves, moves + size, [&](const Move& m) {
-        return m == cached_move || m == killers[depth][0] || m == killers[depth][1] || m == tt_move;
-    });
+    // insertion sort
+    int p = 0;
+    for (int i = 0; i < size; i++) {
+        if (moves[i] == tt_move || moves[i] == cached_move ||
+            moves[i] == killers[depth][0] || moves[i] == killers[depth][1]) {
+            std::swap(moves[p], moves[i]);
+            p++;
+        }
+    }
+
+    for (int i = p + 1; i < size; i++) {
+        Move key = moves[i];
+        int key_cap = std::popcount(get_neighbors(1ll << key.to) & state.board[!state.turn]);
+        int j = i - 1;
+        while (j >= p) {
+            int j_cap = std::popcount(get_neighbors(1ll << moves[j].to) & state.board[!state.turn]);
+            if (j_cap >= key_cap) break;
+            moves[j + 1] = moves[j];
+            j--;
+        }
+        moves[j + 1] = key;
+    }
 
     for (int i = 0; i < size; i++) {
         if (time_out) break;
@@ -118,7 +140,26 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         new_state.make_move(move);
         tt.prefetch(new_state.hash);
 
-        int score = -minimax(new_state, depth - 1, -beta, -alpha).first;
+        // lmr
+        int new_depth = depth - 1;
+
+        int score;
+        if (i == 0) {
+            score = -minimax(new_state, new_depth, -beta, -alpha).first;
+        } else {
+            int reduction = 0;
+            if (depth >= 3) {
+                int cap = std::popcount(get_neighbors(1ll << move.to) & state.board[!state.turn]);
+                if (cap == 0) reduction = 1;
+            }
+            reduction = std::min(reduction, new_depth);
+
+            score = -minimax(new_state, new_depth - reduction, -alpha - 1, -alpha).first;
+
+            if (score > alpha && score < beta) {
+                score = -minimax(new_state, new_depth, -beta, -alpha).first;
+            }
+        }
 
         if (score >= beta) {
             tt.store(state.hash, score, move, depth, TP_LOWER_BOUND);
