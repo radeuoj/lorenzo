@@ -75,7 +75,6 @@ int Minimax::eval(const State& state) {
     float red_mobility = std::popcount(state.get_clones_bitboard(0));
     float blue_mobility = std::popcount(state.get_clones_bitboard(1));
     score += (red_mobility - blue_mobility);
-
     return state.turn ? -(int)score : (int)score;
 }
 
