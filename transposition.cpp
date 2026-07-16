@@ -3,10 +3,11 @@
 #include <cstring>
 
 bool TPRecord::is_cutoff(int depth, int alpha, int beta) const {
-    return (this->depth >= depth) &&
-        ((this->type == TP_EXACT) ||
-         ((this->type == TP_LOWER_BOUND) && (this->score >= beta)) ||
-         ((this->type == TP_UPPER_BOUND) && (this->score < alpha)));
+    return false;
+    // return (this->depth >= depth) &&
+    //     ((this->type == TP_EXACT) ||
+    //      ((this->type == TP_LOWER_BOUND) && (this->score >= beta)) ||
+    //      ((this->type == TP_UPPER_BOUND) && (this->score < alpha)));
 }
 
 static inline uint32_t get_fingerprint(uint64_t hash) {

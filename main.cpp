@@ -31,8 +31,9 @@ int main() {
     for (int depth = 1; depth <= 50; depth++) {
         int alpha = INT_MIN;
         int beta = INT_MAX;
+        minimax.max_depth = depth;
 
-        auto move = minimax.minimax(state, depth, alpha, beta);
+        auto move = minimax.minimax(state, 0, alpha, beta);
         if (minimax.time_out) break;
 
         best = move;

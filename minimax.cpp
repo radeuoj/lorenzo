@@ -21,7 +21,7 @@ Minimax::Minimax(int time_limit_ms) {
     this->time_limit_ms = time_limit_ms;
     start = std::chrono::high_resolution_clock::now();
     cached_move = NULL_MOVE;
-    // tt.clear();
+    tt.clear();
 
     for (int i = 0; i < MAX_DEPTH; i++) {
         killers[i][0] = NULL_MOVE;
@@ -85,27 +85,27 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         time_out = true;
     }
 
-    if (depth == 0) {
+    if (depth >= max_depth) {
         return { eval(state), NULL_MOVE };
     }
 
-    // const TPRecord* rec = tt.probe(state.hash);
-    // Move tt_move = NULL_MOVE;
-    // if (rec) {
-    //     tt_move = rec->best;
-    //     if (rec->is_cutoff(depth, alpha, beta)) {
-    //         return { rec->score, rec->best };
-    //     }
-    // }
-
-    if (depth >= 3 && std::popcount(state.board[state.turn]) > 5) {
-        State s = state;
-        s.turn = !s.turn;
-        auto [score, _] = minimax(s, depth - 3, alpha, beta);
-
-        if (state.turn == 0 && score >= beta) return { score, NULL_MOVE };
-        else if (state.turn == 1 && score <= alpha) return { score, NULL_MOVE };
+    const TPRecord* rec = tt.probe(state.hash);
+    Move tt_move = NULL_MOVE;
+    if (rec) {
+        tt_move = rec->best;
+        if (rec->is_cutoff(depth, alpha, beta)) {
+            return { rec->score, rec->best };
+        }
     }
+
+    // if (depth >= 3 && std::popcount(state.board[state.turn]) > 5) {
+    //     State s = state;
+    //     s.turn = !s.turn;
+    //     auto [score, _] = minimax(s, depth - 3, alpha, beta);
+
+    //     if (state.turn == 0 && score >= beta) return { score, NULL_MOVE };
+    //     else if (state.turn == 1 && score <= alpha) return { score, NULL_MOVE };
+    // }
 
     std::pair<int, Move> best = { state.turn ? INT_MAX : INT_MIN, NULL_MOVE };
     uint8_t type = (state.turn == 0) ? TP_UPPER_BOUND : TP_LOWER_BOUND;
@@ -114,42 +114,8 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
     int size = state.gen_moves(moves);
 
     std::stable_partition(moves, moves + size, [&](const Move& m) {
-        return m == cached_move || m == killers[depth][0] || m == killers[depth][1];
+        return m == cached_move || m == killers[depth][0] || m == killers[depth][1] || m == tt_move;
     });
-
-    // // Swap TT move to front (highest priority)
-    // int next = 0;
-    // if (tt_move.from != -1) {
-    //     for (int i = 0; i < size; i++) {
-    //         if (moves[i] == tt_move) {
-    //             std::swap(moves[next], moves[i]);
-    //             next++;
-    //             break;
-    //         }
-    //     }
-    // }
-    // if (cached_move.from != -1) {
-    //     for (int i = next; i < size; i++) {
-    //         if (moves[i] == cached_move) {
-    //             std::swap(moves[next], moves[i]);
-    //             next++;
-    //             break;
-    //         }
-    //     }
-    // }
-
-    // // Swap killers to positions after TT move
-    // for (int k = 0; k < 2; k++) {
-    //     if (killers[depth][k].from != -1) {
-    //         for (int i = next; i < size; i++) {
-    //             if (moves[i] == killers[depth][k]) {
-    //                 std::swap(moves[next], moves[i]);
-    //                 next++;
-    //                 break;
-    //             }
-    //         }
-    //     }
-    // }
 
     for (int i = 0; i < size; i++) {
         if (time_out) break;
@@ -157,13 +123,13 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
         Move move = moves[i];
         State new_state = state;
         new_state.make_move(move);
-        // tt.prefetch(new_state.hash);
+        tt.prefetch(new_state.hash);
 
-        int score = minimax(new_state, depth - 1, alpha, beta).first;
+        int score = minimax(new_state, depth + 1, alpha, beta).first;
 
         if (state.turn == 0) {
             if (score >= beta) {
-                // tt.store(state.hash, score, move, depth, TP_LOWER_BOUND);
+                tt.store(state.hash, score, move, depth, TP_LOWER_BOUND);
                 store_killer(move, depth);
                 return { score, move };
             }
@@ -174,7 +140,7 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
             if (score > best.first) best = { score, move };
         } else {
             if (score <= alpha) {
-                // tt.store(state.hash, score, move, depth, TP_UPPER_BOUND);
+                tt.store(state.hash, score, move, depth, TP_UPPER_BOUND);
                 store_killer(move, depth);
                 return { score, move };
             }
@@ -189,13 +155,12 @@ std::pair<int, Move> Minimax::minimax(const State& state, int depth, int alpha, 
     if (size == 0) {
         State s = state;
         s.turn = !s.turn;
-        auto [score, _] = minimax(s, depth - 1, alpha, beta);
-        best.first = score;
+        best.first = minimax(s, depth + 1, alpha, beta).first;
     }
 
-    // if (!time_out && size > 0) {
-    //     tt.store(state.hash, best.first, best.second, depth, type);
-    // }
+    if (!time_out && size > 0) {
+        tt.store(state.hash, best.first, best.second, depth, type);
+    }
 
     return best;
 }
