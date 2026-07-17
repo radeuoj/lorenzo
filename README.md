@@ -13,5 +13,3 @@ Lorenzo searches for the best move using iterative-deepening minimax with alpha-
 ```sh
 make
 ```
-
-The binary reads a board from stdin (FEN-like format) followed by the remaining time for each side, then prints the chosen move.
