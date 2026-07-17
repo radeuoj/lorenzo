@@ -106,7 +106,7 @@ int Minimax::eval(const State& state) {
     }
     score += (red_pst - blue_pst) * PST_WEIGHT;
 
-    score += state.turn ? -8 : 8;
+    // score += state.turn ? -8 : 8;
 
     return state.turn ? -(int)score : (int)score;
 }
