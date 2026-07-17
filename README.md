@@ -1,18 +1,17 @@
+# Lorenzo
 
-1. transposition
-1. incremental movement
+An [Ataxx](https://en.wikipedia.org/wiki/Ataxx) AI agent built for **Nerdvana Summercamps 2026**.
 
+Uses [ataxx-tools](https://github.com/nerdvana-ro/ataxx-tools) for testing and match play.
 
-Evaluation
-- Uncomment mobility (minimax.cpp:63-65) — count clone-able squares for each side, add difference × weight to eval
-- Add frontier squares — pieces adjacent to empty squares control more territory
-- Graduated corner weights — corner, edge, center squares with different bonuses
-Search
-- Aspiration windows — after depth N completes with score S, search depth N+1 with window S-50, S+50 instead of -INF, +INF; re-search on fail
-- Late move reductions (LMR) — for moves ordered 4th+, search at reduced depth first, re-search full depth if it beats alpha/beta
-Move ordering
-- History heuristic — track which (side, from, to) moves caused cutoffs at each depth, use score to sort moves before search
-- MVV-LVA for jumps — prioritize jumps that capture opponent pieces near high-value squares
-Time management
-- Check time more often — every 10k nodes instead of 100k
-- Use less time — stop at 80% budget instead of 100% to avoid time trouble
+## How it works
+
+Lorenzo searches for the best move using iterative-deepening minimax with alpha-beta pruning and aspiration windows. It represents the board with bitboards for fast move generation (clones and jumps) and evaluates positions using material count, mobility, and piece-square tables. Search performance is boosted with a transposition table, killer moves, history heuristic, and a time-management system that allocates more time to complex positions.
+
+### Building
+
+```sh
+make
+```
+
+The binary reads a board from stdin (FEN-like format) followed by the remaining time for each side, then prints the chosen move.
