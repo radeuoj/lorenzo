@@ -24,6 +24,7 @@ struct State {
     int gen_moves(Move* dest) const;
 
     uint64_t get_colonization_zone(int pos) const;
+    uint64_t get_adjacency_mask(int pos) const;
     void colonize_zone(int pos);
     void make_move(Move move);
     bool is_move_legal(Move move) const;

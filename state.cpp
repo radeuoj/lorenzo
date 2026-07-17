@@ -207,6 +207,10 @@ uint64_t State::get_colonization_zone(int pos) const {
     return COLONIZATIONS[pos] & board[!turn];
 }
 
+uint64_t State::get_adjacency_mask(int pos) const {
+    return COLONIZATIONS[pos];
+}
+
 void State::colonize_zone(int pos) {
     uint64_t m = get_colonization_zone(pos);
 
